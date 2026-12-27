@@ -1,0 +1,13 @@
+*.png binary
+*.webp binary
+*.mp3 binary
+*.wav binary
+*.blend binary
+*.jpg binary
+*.idx binary
+*.vtx binary
+*.head binary
+*.side binary
+*.sh text eol=lf
+src/figures.json -diff
+src/silhouettes.json -diff

@@ -1,0 +1,14 @@
+node_modules/
+.DS_Store
+__pycache__/
+*.pyc
+*.dat
+*.blend[0-9]*
+.env*
+checks/
+dist/
+archive/
+Ember.iconset/
+frames/
+authoring/TripoHeroes.blend
+
