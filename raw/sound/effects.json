@@ -1,0 +1,30 @@
+{
+  "blades": [
+    1.2,
+    "An isolated cinematic melee weapon hit sound effect for a realistic fantasy video game. Beginning exactly at the start: one fast heavy steel sword whoosh immediately connects with a bright metallic clang, followed by the short ring of vibrating forged steel. Crisp transients, close and weighty, no voices, no music, brief natural decay into silence."
+  ],
+  "cinder": [
+    2,
+    "One single explosive burst of sorcerous fire in a dark fantasy action game. Abrupt powerful ignition blast right at the beginning opens into a hot rushing roar with a deep punch and little fire cinders crackling. Close perspective. Tail fades cleanly to silence. Isolated spell sound effect only, no soundtrack and no voices."
+  ],
+  "glacier": [
+    1.6,
+    "A magical frost attack. One abrupt deep crystalline crack followed immediately by the crisp cascade of brittle ice splintering and scattering onto stone, with a crystalline shimmering tail and slight cavern reverb. Close perspective, bright translucent detail on the top, ending in silence. A single isolated game sound effect, no music or voices."
+  ],
+  "storm": [
+    1.8,
+    "One isolated magical lightning strike, leaps sharply into the foreground immediately with a crisp electric sizzle, a huge snapping thunder crack at 0.1 seconds, and low short resonating thunder that dies down in a stone crypt. Punchy game sound design. No rain, voices or music."
+  ],
+  "nether": [
+    1.9,
+    "A single ghostly dark magic spell sound effect. At once a rush of air sucked in reverse into a black void, then a deep eerie ethereal breath and hollow resonant bass impact, echoing into a short whisper of wind. Otherworldly cinematic necromancy sound for a video game, no intelligible words, no music or voices."
+  ],
+  "beast": [
+    2.6,
+    "A single gigantic ancient beast snarls into a deep and resonant guttural monster roar in a vast ruined stone hall. A dense, chesty, imposing sound, almost like a huge lion crossed with a gravelly reptile. Abrupt onset. Reverb falls off into silence. A realistic isolated creature roar, no words, no soundtrack."
+  ],
+  "bell": [
+    4.9,
+    "One majestic bronze cathedral bell tolled once at the very beginning, with a low warm bell strike, an old weathered patina to the slightly beating overtones, ringing out over a distant valley, long natural reverberation fading to silence. Isolated field recording from the bell tower, no other sounds and no music."
+  ]
+}
