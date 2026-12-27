@@ -1,0 +1,172 @@
+[
+  {
+    "cut": 775,
+    "mid": 392,
+    "top": 24,
+    "chin": 689,
+    "eye": 377,
+    "profile": [
+      870,
+      1380
+    ],
+    "sideTop": 31,
+    "sideChin": 689,
+    "join": 762,
+    "body": [
+      8,
+      213,
+      245
+    ],
+    "width": 1.01,
+    "depth": 1,
+    "offset": 0
+  },
+  {
+    "cut": 766,
+    "mid": 396,
+    "top": 38,
+    "chin": 652,
+    "eye": 371,
+    "profile": [
+      804,
+      1453
+    ],
+    "sideTop": 40,
+    "sideChin": 652,
+    "join": 738,
+    "body": [
+      11,
+      197,
+      239
+    ],
+    "width": 0.97,
+    "depth": 1,
+    "offset": 0.25,
+    "seam": 219,
+    "tuck": [
+      206,
+      234,
+      39
+    ]
+  },
+  {
+    "cut": 768,
+    "mid": 404,
+    "top": 25,
+    "chin": 689,
+    "eye": 375,
+    "profile": [
+      818,
+      1463
+    ],
+    "sideTop": 31,
+    "sideChin": 697,
+    "join": 773,
+    "body": [
+      8,
+      220,
+      258
+    ],
+    "width": 0.976,
+    "depth": 1,
+    "offset": 0
+  },
+  {
+    "cut": 769,
+    "mid": 389,
+    "top": 31,
+    "chin": 680,
+    "eye": 338,
+    "profile": [
+      815,
+      1469
+    ],
+    "sideTop": 34,
+    "sideChin": 670,
+    "join": 746,
+    "body": [
+      12,
+      192,
+      221
+    ],
+    "width": 0.997,
+    "depth": 1,
+    "offset": 0
+  },
+  {
+    "cut": 836,
+    "mid": 418,
+    "top": 56,
+    "chin": 599,
+    "eye": 367,
+    "profile": [
+      860,
+      1495
+    ],
+    "sideTop": 39,
+    "sideChin": 607,
+    "join": 665,
+    "body": [
+      17,
+      219,
+      254
+    ],
+    "width": 1,
+    "depth": 1,
+    "offset": 0
+  },
+  null,
+  null,
+  null,
+  {
+    "cut": 759,
+    "mid": 403,
+    "top": 18,
+    "chin": 651,
+    "eye": 342,
+    "profile": [
+      774,
+      1482
+    ],
+    "sideTop": 15,
+    "sideChin": 662,
+    "join": 765,
+    "body": [
+      10,
+      189,
+      260
+    ],
+    "width": 0.97,
+    "depth": 1.01,
+    "offset": 1.05,
+    "seam": 219,
+    "tuck": [
+      217,
+      244,
+      27
+    ]
+  },
+  {
+    "cut": 829,
+    "mid": 421,
+    "top": 72,
+    "chin": 650,
+    "eye": 436,
+    "profile": [
+      834,
+      1493
+    ],
+    "sideTop": 95,
+    "sideChin": 661,
+    "join": 744,
+    "body": [
+      10,
+      253,
+      290
+    ],
+    "seam": 262,
+    "width": 0.985,
+    "depth": 1,
+    "offset": 0.1
+  }
+]
