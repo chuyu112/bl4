@@ -21,15 +21,23 @@ export function lens(b, values = {}, spin = 0, tilt = 0, magnify = 1) {
     co = Math.cos(spin),
     rise = Math.sin(pitch),
     flat = Math.cos(pitch);
+  // Widen the default field of view, retaining the full inspection range.
+  const close = clamp((magnify - 1.12) / 1.37, 0, 1);
+  const broaden =
+    (b.arena ? 0.825 : 0.8) +
+    (b.arena ? 0.175 : 0.2) * close * close * (3 - 2 * close);
   let zoom =
-    (values.zoom || 1.05) * magnify * (b.arena ? 0.92 : b.vault ? 1 : 0.81);
+    (values.zoom || 1.05) *
+    magnify *
+    broaden *
+    (b.arena ? 0.92 : b.vault ? 1 : 0.81);
   let x = b.view.x,
     z = b.view.y / K,
     shift = 39;
   if (b.vault) {
     x = 900;
     z = 562.5 / K;
-    zoom = 0.8 * magnify;
+    zoom = 0.8 * magnify * broaden;
     shift = 0;
     if (magnify > 1) {
       let f = clamp((magnify - 1) * 1.5, 0, 1);
@@ -71,8 +79,14 @@ export function lens(b, values = {}, spin = 0, tilt = 0, magnify = 1) {
   }
   const h = levelAt(b, x, z * K);
   const shake = values.shake === false ? 0 : b.shake || 0;
-  const X = 720 + Math.sin(b.t * 153) * shake,
-    Y = 450 + shift + Math.cos(b.t * 189) * shake;
+  // Keep impacts below the alternating-frame frequency of a 60 Hz
+  // display. Motion stays bounded even when several hits coincide.
+  const X =
+      720 + (0.62 * Math.sin(b.t * 63) + 0.18 * Math.cos(b.t * 42)) * shake,
+    Y =
+      450 +
+      shift +
+      (0.6 * Math.cos(b.t * 79) + 0.13 * Math.sin(b.t * 33)) * shake;
   const cenX = x + ((720 - X) / zoom) * co + ((450 - Y) / zoom / rise) * sn,
     cenZ = z - ((720 - X) / zoom) * sn + ((450 - Y) / zoom / rise) * co;
   const ax = zoom * co,

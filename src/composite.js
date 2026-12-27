@@ -185,7 +185,7 @@ export class Stage extends Renderer {
       tracks: [],
     });
     for (let kind of ["zones", "tracks", "decals", "loot", "nodes"]) {
-      for (let a of b[kind]) {
+      for (let a of kind === "tracks" ? r.tracks : b[kind]) {
         if (kind === "nodes" && a.kind !== "goal") continue;
         decal[kind] = [a];
         onPlane(a, () => this.ground(decal), 0, 0.84);

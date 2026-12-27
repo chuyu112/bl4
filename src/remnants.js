@@ -5,7 +5,7 @@ import { sin, cos, PI, TAU, tone } from "./mesh.js";
 const iron = 0x524b45,
   shaft = 0x48352a,
   bone = 0xac9a7c;
-export function remains(g, name, l, r, rock) {
+export function remains(g, name, l, r, rock, seed = 1) {
   const grass = l === 1 ? 0x817961 : l === 2 ? 0x645e38 : 0x8a7045;
   const range = (a, b) => a + (b - a) * r();
   if (name === "heath") {
@@ -25,7 +25,7 @@ export function remains(g, name, l, r, rock) {
           -7 + h * t,
           z + (u - 0.5) * sin(a) * w * (1 - t) + dz * t * t,
           color,
-          0,
+          19,
           u,
           t,
           0.3 + 0.69 * t,
@@ -90,7 +90,7 @@ export function remains(g, name, l, r, rock) {
     g.rod([-49, 27, 11], [52, 46, 16], 5, 3.9, shaft, 7, 6);
     g.rod([-47, 67, 1], [37, 12, 6], 3.5, 3.5, shaft, 7, 6);
   }
-  if (name === "fallen") {
+  if (name === "fallen" && seed === 1) {
     // A split shield, a spear, an iron rim and fragments of a rib cage.
     const x = r() * 18,
       z = r() * 16;

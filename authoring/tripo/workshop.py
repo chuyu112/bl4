@@ -13,9 +13,9 @@ assert len(paths)==len(marks)==5
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene=bpy.context.scene
 scene.name="烬誓 · 五位英雄"
-scene.render.fps=30
+scene.render.fps=60
 scene.frame_start=0
-scene.frame_end=240
+scene.frame_end=480
 scene.unit_settings.system='METRIC'
 scene.unit_settings.scale_length=1
 bpy.context.preferences.filepaths.save_version=0
@@ -33,7 +33,7 @@ for idx,path in enumerate(paths):
     assert len(rigs)==1 and len(parts)>0
     arm=rigs[0]
     assert len(arm.data.bones)==[19,33,19,35,33][idx],(name,len(arm.data.bones))
-    assert len(actions)>=12,(name,len(actions),[a.name for a in actions])
+    assert len(actions)==[17,15,16,15,15][idx],(name,len(actions),[a.name for a in actions])
     pack=bpy.data.collections.new(path.stem)
     scene.collection.children.link(pack)
     # Keep the same left to right order, resting action and depth as the game.
@@ -181,11 +181,11 @@ save=ROOT/'authoring'/'TripoHeroes.blend'
 bpy.ops.wm.save_as_mainfile(filepath=str(save),compress=True)
 bpy.ops.wm.open_mainfile(filepath=str(save))
 assert len([o for o in bpy.data.objects if o.type=="ARMATURE"])==5
-assert len(bpy.data.actions)>=60
+assert len(bpy.data.actions)==78
 for arm in (o for o in bpy.data.objects if o.type=='ARMATURE'):
     assert arm.animation_data.action.name.endswith('_Formation')
     assert arm.animation_data.action_slot is not None
-    assert len(arm.animation_data.nla_tracks)>=12
+    assert len(arm.animation_data.nla_tracks)>=15
 images=[im for im in bpy.data.images if im.source=='FILE']
 assert len(images)>=15,len(images)
 for im in images:

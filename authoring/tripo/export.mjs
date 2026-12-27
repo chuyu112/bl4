@@ -122,6 +122,17 @@ function clips(id, actor, doc, access) {
           ["Formation", 8],
           ["Approach", paceTime],
           ["Run", 0.6],
+          ["StrafeLeft", 0.58],
+          ["StrafeRight", 0.58],
+          ["Backpedal", 0.64],
+          ...(id === 0
+            ? [
+                ["Backhand", 0.41, 0, 2],
+                ["Finisher", 0.46, 0, 3],
+              ]
+            : id === 2
+              ? [["LeftCut", 0.29, 0, 2]]
+              : []),
           ["Evade", 0.4],
           ["Hit", 0.4],
           ["Fall", 1.2],
@@ -158,13 +169,13 @@ function clips(id, actor, doc, access) {
   const stride =
     id < 5 ? 136 : id === 17 ? 53 : id === 16 || id === 19 ? 102 : 151;
   const joints = actor.skeleton.bones;
-  for (const [title, duration, skill] of clips) {
+  for (const [title, duration, skill, combo = 1] of clips) {
     const anim = {
       name: (id < 5 ? heroes[id].name : identity(id).title) + "_" + title,
       samplers: [],
       channels: [],
     };
-    const n = Math.round(duration * 30);
+    const n = Math.ceil(duration * 60);
     const times = Float32Array.from(
       { length: n + 1 },
       (_, j) => (j * duration) / n,
@@ -174,7 +185,10 @@ function clips(id, actor, doc, access) {
       loc = [],
       string = [];
     const nock = joints.findIndex((b) => b.name === "nock");
-    const running = title === "Run";
+    const running = ["Run", "StrafeLeft", "StrafeRight", "Backpedal"].includes(
+      title,
+    );
+    const side = title === "StrafeLeft" ? -1 : title === "StrafeRight" ? 1 : 0;
     actor.userData.heading = 0;
     actor.userData.gait = running ? 1 : 0;
     for (let j = 0; j <= n; j++) {
@@ -182,6 +196,19 @@ function clips(id, actor, doc, access) {
         wave = Math.sin(q * Math.PI),
         state = {
           moving: running,
+          combo,
+          course:
+            running && id < 5
+              ? {
+                  studio: true,
+                  phase: q,
+                  side,
+                  forward: side ? 0 : title === "Backpedal" ? -1 : 1,
+                  length: side ? 144 : 172,
+                  bank: side * 0.93,
+                  speed: 0.68,
+                }
+              : undefined,
           formation: title === "Formation" || title === "Approach",
           pace: title === "Approach" ? approach(id, q, 0) : null,
           walk: running ? q * stride : 0,
@@ -205,13 +232,17 @@ function clips(id, actor, doc, access) {
       }
       const looping = title === "Idle" || title === "Formation";
       const moment =
-        looping || title === "Approach" ? q * duration : wave * 0.32;
+        looping || title === "Approach"
+          ? q * duration
+          : running
+            ? (0.5 - 0.5 * Math.cos(2 * q * Math.PI)) * 0.32
+            : wave * 0.32;
       animate(
         actor,
         state,
         id,
         moment,
-        1 / 30,
+        duration / n,
         0,
         title === "Fall" ? q * q * (3 - 2 * q) : 0,
       );

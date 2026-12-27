@@ -61,7 +61,7 @@ for (let l = 0; l < 5; l++) {
     ray.set(v(x, 255, z), v(0, -1, 0));
     const hit = ray.intersectObject(floor, false).find((a) => {
       const k = floor.geometry.attributes.ink.getW(a.face.a);
-      return [6, 11, 13, 15, 16].includes(k);
+      return [6, 11, 13, 15, 16, 17].includes(k);
     });
     assert(hit);
     assert(Math.abs(hit.point.y - surface.height(x, z)) < 0.001);

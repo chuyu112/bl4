@@ -33,8 +33,9 @@ try {
     await action("pick:" + h);
     await draw(3);
     await action("new");
-    await draw(35, 5);
+    await draw(56, 4);
     assert.equal(await p.locator(".qtitle strong").innerText(), lands[h].name);
+    await shot("wide-" + h, "fight");
     await drag([104, -43, 61, -91, 62][h], [69, 51, 45, 72, 68][h]);
     await p.mouse.wheel(0, -185);
     await p.waitForTimeout(88);

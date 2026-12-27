@@ -1,3 +1,4 @@
+import { lens } from "../src/space.js";
 import assert from "node:assert/strict";
 // Follow the map pins and play the five optional side rooms in one uninterrupted campaign.
 export async function explore({
@@ -27,13 +28,19 @@ export async function explore({
   assert.equal(await visit(c.trial, "trial"), "trial");
   const location = (await read()).stage.position;
   await click("accept");
-  // The rooms span 1800x1125 world units, projected at 0.8. Start each drag
-  // on a blank edge, then steer with the cursor between the lit objectives.
+  // Aim using the same projection as the 3D trial. The fallback canvas
+  // still fits its 1800 x 1125 background into the entire viewport.
+  const project =
+    (await p.locator("main").getAttribute("data-engine")) === "3d"
+      ? lens({ t: 0, room: true, vault: true, view: { x: 900, y: 562.5 } })
+          .project
+      : (x, y) => ({ x: x * 0.8, y: y * 0.8 });
   const move = async (x, y, s) => {
     if ((await screen()) !== "fight") return;
     await p.mouse.move(85, 164);
     await p.mouse.down();
-    await p.mouse.move(x * 0.8, y * 0.8);
+    const at = project(x, y);
+    await p.mouse.move(at.x, at.y);
     await advance(s);
     await p.mouse.up();
   };

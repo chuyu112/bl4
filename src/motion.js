@@ -1,5 +1,15 @@
 // Character motion is evaluated in bind space. The hand and weapon have
 // separate rotations, but share a single, measured centre of grip.
+import { actionAt, transfer, reachTarget, bladePose } from "./choreography.js";
+import { locomotion } from "./locomotion.js";
+import { strideAt, pinFoot } from "./stride.js";
+import {
+  exitSpin,
+  drive,
+  followRotation,
+  followBody,
+  followCloth,
+} from "./inertia.js";
 import { fingerPose } from "./fingers.js";
 import { Quaternion, Vector3, Euler } from "three";
 import { projectileDelay, archeryDuration } from "./tactics.js";
@@ -28,22 +38,26 @@ function plant(
   fall,
   turning = 0,
   pace = null,
+  motor = null,
+  transfer = null,
 ) {
   const hip = j["thigh" + s],
     shin = j["leg" + s],
     foot = j["foot" + s],
     bindA = shin.userData.rest,
     bindB = foot.userData.rest;
-  const u = (phase + (s < 0 ? 0.5 : 0)) % 1,
-    swing = max(0, (u - 0.38) / 0.62);
-  const back = sin(swing * PI);
+
+  const step = strideAt(
+    s,
+    phase,
+    motor?.length ?? (id < 5 ? 136 : 151),
+    motor?.side ?? 0,
+    motor?.forward ?? 1,
+  );
+  const back = sin(PI * step.swing);
   const ext = [8.7, 4.7, -9.2, 10.1, -6.3, 13, 8, -6, 15, -13][id] ?? 8.75;
-  const stride =
-    u < 0.38
-      ? 1 - (2 * u) / 0.38
-      : -cos(swing * PI) - 0.27 * sin(2 * PI * swing);
-  const z = mix(-ext * s, 32 * stride, gait) + dash * (s * 18 - 4);
-  const lift = back * (23 + 12 * cos(PI * swing)) * gait;
+  const z = mix(-ext * s, step.z, gait) + dash * (s * 17 - 4);
+  const lift = step.lift * gait;
   // Keep the sole in the same ground plane regardless of the bind ankle's
   // distance from the neural mesh origin.
   const bind = hip.userData.rest
@@ -52,7 +66,9 @@ function plant(
     .add(bindB)
     .add(j.root.userData.rest);
   const ankle = v(
-    bind.x + s * ((id === 2 ? 1.7 : 0) - 7.1 * gait + load * 1.3),
+    bind.x +
+      s * ((id === 2 ? 1.7 : 0) - 7.1 * gait + load * 1.3) +
+      step.x * gait,
     bind.y + lift,
     bind.z + z,
   );
@@ -62,8 +78,33 @@ function plant(
     ankle.y += sole.up;
     ankle.z += sole.z;
   }
+  const strideStep = transfer && s === transfer.foot ? transfer : null;
+  if (strideStep) {
+    ankle.z += strideStep.reach * (1 - gait);
+    ankle.y += strideStep.up * (1 - gait);
+    ankle.x += s * strideStep.out * (1 - gait);
+  }
+  const launch = dash * (s < 0 ? 15.5 : 6.75);
+  ankle.y += launch;
+  if (motor && !motor.studio)
+    pinFoot(
+      motor,
+      s,
+      ankle,
+      gait,
+      step,
+      dash > 0 || !!fall || Math.abs(turning) > 0.01 || j.root.userData.air > 0,
+    );
   const stance = !fall && j.root.userData.stance;
-  if (stance) stance.place(ankle, lift + (j.root.userData.air || 0), turning);
+  if (stance)
+    stance.place(
+      ankle,
+      lift +
+        (j.root.userData.air || 0) +
+        launch +
+        (strideStep?.up || 0) * (1 - gait),
+      turning,
+    );
   const inv = j.root.quaternion.clone().invert();
   const end = ankle.sub(j.root.position).applyQuaternion(inv).sub(hip.position);
   const A = bindA.length(),
@@ -72,7 +113,7 @@ function plant(
   const axis = end.normalize();
   const along = (D * D + A * A - B * B) / (2 * D),
     bend = sqrt(max(0, A * A - along * along));
-  const outward = v(0.16 * s, 0, 1);
+  const outward = v(0.16 * s + step.yaw * gait, 0, 1);
   const pole = outward.addScaledVector(axis, -axis.dot(outward)).normalize();
   const knee = axis.clone().multiplyScalar(along).addScaledVector(pole, bend);
   const leg = axis.clone().multiplyScalar(D).sub(knee);
@@ -91,11 +132,12 @@ function plant(
     .multiply(inv)
     .multiply(
       pose(
-        gait *
-          (back * (0.37 + 0.57 * cos(PI * swing)) - 0.16 * max(0, stride)) +
-          (sole?.pitch || 0),
-        s * (0.046 + 0.1 * fall),
-        0,
+        gait * step.pitch +
+          (sole?.pitch || 0) +
+          dash * (s < 0 ? 0.64 : -0.16) +
+          (strideStep?.pitch || 0) * (1 - gait),
+        s * (0.046 + 0.1 * fall) + step.yaw * gait,
+        step.roll * gait,
       ),
     );
   if (stance)
@@ -114,7 +156,8 @@ const salute = [
   [0.23, 0.518, -0.239],
   [0.08, 3.34, 0.281],
 ];
-function grip(j, s, id, gait, phase, dash, t, a, formation) {
+const mainSpeed = (id, s) => (id === 2 ? 34 : s === 1 ? 27 : 17);
+function grip(j, s, id, gait, phase, dash, t, a, formation, motor, action) {
   const turn = j["wrist" + s],
     hand = j["palm" + s],
     arm = j["arm" + s],
@@ -136,14 +179,18 @@ function grip(j, s, id, gait, phase, dash, t, a, formation) {
   const wind = sin(PI * smooth(0, 0.53, a)),
     swing = smooth(0.19, 0.52, a) - smooth(0.67, 1, a);
   const u = sin(PI * a);
+  const precise =
+    action && ((id === 0 && !action.spin) || (id === 2 && action.basic));
   if (id === 0 && s < 0) {
     x = 0.055;
     y = 0.94;
     z = -0.136;
-    y += u * 0.31;
+    if (!precise) y += u * 0.31;
     x -= gait * 0.24;
   } else if (s === 1 || dual) {
-    if (cast) {
+    if (precise) {
+      [x, y, z] = bladePose(action, id, s, x, y, z);
+    } else if (cast) {
       x -= wind * 0.47;
       x += swing * 0.85;
       y -= swing * 0.54;
@@ -166,6 +213,15 @@ function grip(j, s, id, gait, phase, dash, t, a, formation) {
     z += s * 0.017 * sin(2.4 * t);
   }
 
+  if (precise && id === 0 && s < 0)
+    [x, y, z] = bladePose(action, id, s, x, y, z);
+  if (!formation) {
+    const twist = motor?.turn || 0;
+    const momentum = motor?.bank || 0;
+    y -= 0.135 * twist + 0.072 * momentum;
+    x += 0.05 * phase * s - 0.038 * (motor?.pitch || 0);
+    z += 0.09 * momentum + 0.042 * phase;
+  }
   if (formation) {
     const tilt = sin(t * 0.793 + id * 2.414);
     if (id === 0 && s < 0) {
@@ -189,10 +245,9 @@ function grip(j, s, id, gait, phase, dash, t, a, formation) {
     .multiply(arm.quaternion)
     .multiply(elbow.quaternion);
   const gestureYaw = turn.rotation.y;
-  turn.quaternion
-    .copy(parent)
-    .invert()
-    .multiply(pose(x, y + gestureYaw * 0.31, z));
+  const target = pose(x, y + gestureYaw * (precise ? 0.055 : 0.31), z);
+  followRotation(motor, "grip" + s, target, 88, mainSpeed(id, s));
+  turn.quaternion.copy(parent).invert().multiply(target);
   hand.rotation.set(
     0.09 * swing - 0.03 + 0.06 * phase,
     s * u * 0.135,
@@ -202,34 +257,52 @@ function grip(j, s, id, gait, phase, dash, t, a, formation) {
 export function motion(mesh, u, id, t, dt, angle = 0, fallen = 0) {
   const j = mesh.userData.pose,
     root = j.root;
-  const prev = mesh.userData.heading ?? angle,
-    diff = angle - prev;
-  mesh.rotation.y = mesh.userData.heading =
-    prev +
-    Math.atan2(sin(diff), cos(diff)) *
-      (1 - Math.exp(-dt * (u.attack ? 31 : 16)));
-  const want = u.moving ? 1 : 0;
-  const gait = (mesh.userData.gait = mix(
-    mesh.userData.gait ?? want,
-    want,
-    1 - Math.exp(-dt * 19),
-  ));
-  if (mesh.geometry.userData.feet)
+  const motor = mesh.userData.runtime
+    ? drive(mesh, u, id, dt, angle, fallen)
+    : null;
+  if (motor?.started && dt <= 0) return;
+  if (!motor) {
+    const prev = mesh.userData.heading ?? angle,
+      diff = angle - prev;
+    mesh.rotation.y = mesh.userData.heading =
+      prev +
+      Math.atan2(sin(diff), cos(diff)) *
+        (1 - Math.exp(-dt * (u.attack ? 31 : 16)));
+    const want = u.moving ? 1 : 0;
+    mesh.userData.gait = mix(
+      mesh.userData.gait ?? want,
+      want,
+      1 - Math.exp(-dt * 19),
+    );
+  }
+  const gait = mesh.userData.gait;
+  if (mesh.geometry.userData.feet) {
+    if (motor) motor.started = true;
     return predator(mesh, u, id, t, fallen, gait);
-  if (id >= 5) return hostile(j, u, id, t, fallen, gait, mesh.scale.x);
+  }
+  if (id >= 5) {
+    hostile(j, u, id, t, fallen, gait, mesh.scale.x, motor);
+    followCloth(motor, j);
+    return;
+  }
   if (id === 0 && u.whirl > 0)
     u = { ...u, attack: u.whirl, swingDuration: u.whirlTotal };
-  const phase = (u.walk || 0) / 136,
+  const course = motor ?? u.course;
+  const phase = course?.phase ?? (u.walk || 0) / 136,
     clock = 2 * PI * phase;
   const weight = cos(clock - 0.7) * gait,
     bounce = cos(2 * clock - 2.07) * gait;
   const breath = sin(PI * 0.5 * t + 0.77 * id);
   const swing =
     u.attack > 0 ? clamp(1 - u.attack / (u.swingDuration || 0.33), 0, 1) : 0;
-  const a = sin(swing * PI);
+  const action = u.attack > 0 ? actionAt(id, u, swing) : null;
+  const a =
+    action && !action.spin
+      ? 0.47 * action.lag + 0.53 * action.strength
+      : sin(swing * PI);
   const dash =
     u.dash > 0 ? sin(PI * clamp(u.dash / (u.length || 0.21), 0, 1)) : 0;
-  const hit = clamp((u.flash || 0) * 8, 0, 1);
+  const hit = motor?.impact ?? clamp((u.flash || 0) * 8, 0, 1);
   const cast = id === 1 || id === 4;
   const rest = (1 - a) * (1 - gait),
     lean = [0.02, -0.03, 0.11, 0.032, -0.038][id];
@@ -300,9 +373,13 @@ export function motion(mesh, u, id, t, dt, angle = 0, fallen = 0) {
     j["wrist" + s].rotation.set(0, 0, 0);
   }
   if (u.formation) stand(j, id, t, breath);
+  else locomotion(j, id, t, clock, gait, course, dash, a, hit);
+  if (action) transfer(j, action, gait, id);
   if (u.pace) {
     const { dip, roll, load, lead, lift, body } = u.pace;
     root.position.y -= dip;
+    j.spine.rotation.x += 0.027 * u.pace.gather - 0.019 * u.pace.release;
+    j.head.rotation.x += 0.022 * u.pace.landing - 0.027 * u.pace.gather;
     root.position.x -= 3.75 * roll;
     root.rotation.z -= 0.046 * roll;
     root.rotation.y += 0.105 * lead * load;
@@ -312,15 +389,37 @@ export function motion(mesh, u, id, t, dt, angle = 0, fallen = 0) {
     j.head.rotation.y += 0.09 * lead * load;
     for (const s of [-1, 1]) {
       j["arm" + s].rotation.x += s * lead * (0.153 * load + 0.078 * lift);
-      j["elbow" + s].rotation.x -= 0.069 * load;
+      j["elbow" + s].rotation.x -= 0.069 * load + 0.049 * u.pace.landing;
+      j["wrist" + s].rotation.y += s * (0.148 * lift - 0.14 * u.pace.release);
     }
   }
   const pivotYaw = root.rotation.y;
-  if (u.attack > 0) gesture(j, id, u, swing);
+  if (action) {
+    gesture(j, id, u, swing, action);
+    if ((id === 0 && !action.spin) || (id === 2 && action.basic)) {
+      const parent = root.quaternion.clone().multiply(j.spine.quaternion);
+      for (const s of [-1, 1]) {
+        const [x, y, z] = reachTarget(action, id, s);
+        const reach = 1 - Math.pow(1 - action.lag, 3.8);
+        guideArm(
+          j["arm" + s],
+          j["elbow" + s],
+          j["wrist" + s],
+          root,
+          j.spine,
+          parent,
+          v(x, y, z),
+          v(s * 0.94, -0.89, -0.52),
+          reach,
+        );
+      }
+    }
+  }
   // During a full turning cut the feet follow the pelvis. Solving both
   // ankles at fixed world positions would cross the legs at half a turn.
-  const turning = root.rotation.y - pivotYaw;
+  const turning = exitSpin(motor, root.rotation.y - pivotYaw, action?.spin);
   root.rotation.y = pivotYaw;
+  followBody(motor, j, Math.abs(turning) > 0.01);
   j.cape.rotation.set(
     -0.052 - 0.18 * gait - 0.09 * dash - 0.082 * a,
     -0.096 * weight,
@@ -331,12 +430,25 @@ export function motion(mesh, u, id, t, dt, angle = 0, fallen = 0) {
     0.08 * weight,
     0.07 * weight,
   );
-  const jump = u.cast === 4 && u.attack > 0 ? [2, 17, 3, 4, 23][id] * a : 0;
+  const jump = action?.jump || 0;
   root.userData.air = jump;
   root.position.y -= jump;
   for (const s of [-1, 1]) {
-    plant(j, s, id, gait, phase, dash, a, fallen, turning, u.pace);
-    grip(j, s, id, gait, weight, dash, t, swing, u.formation);
+    plant(
+      j,
+      s,
+      id,
+      gait,
+      phase,
+      dash,
+      a,
+      fallen,
+      turning,
+      u.pace,
+      course,
+      action,
+    );
+    grip(j, s, id, gait, weight, dash, t, swing, u.formation, motor, action);
   }
   if (cast || id === 3)
     fingerPose(j, id, swing, t, gait, u.formation, u.cast || 0);
@@ -382,6 +494,17 @@ export function motion(mesh, u, id, t, dt, angle = 0, fallen = 0) {
     j.hem.rotation.x += 0.074 * u.pace.lift;
     j.cape.rotation.y += 0.065 * u.pace.roll;
   }
+  if (!u.formation) {
+    const sway = course?.turn || 0,
+      train = sin(clock - 1.04) * gait;
+    j.cape.rotation.y +=
+      0.215 * sway + 0.1 * train + (action?.twist || 0) * 0.71;
+    j.cape.rotation.z -= 0.21 * sway + 0.082 * train;
+    j.hem.rotation.z += 0.125 * sway - 0.065 * train;
+    j.hem.rotation.x +=
+      0.055 * gait * cos(2 * clock - 0.85) + 0.035 * (motor?.impact || 0);
+  }
+  followCloth(motor, j);
   root.position.y += jump;
   root.rotation.y += turning;
   if (fallen) {
@@ -545,7 +668,7 @@ function archery(j, progress, contact, period, stagger) {
 // Anticipation and recovery are tied to attack telegraphs in enemies.js.
 // Distances are converted to bind space so the taller bosses take longer
 // strides than their escort. A stagger interrupts a raised weapon.
-function hostile(j, u, id, t, fallen, gait, scale) {
+function hostile(j, u, id, t, fallen, gait, scale, motor) {
   const root = j.root,
     boss = id < 10;
   const pike = id === 8 || id === 18,
@@ -602,7 +725,7 @@ function hostile(j, u, id, t, fallen, gait, scale) {
         0.87,
       ][id - 10] ?? 0.8);
   const stagger = smooth(0, 0.28, u.stagger || 0);
-  const recoil = clamp((u.flash || 0) * 8, 0, 1);
+  const recoil = motor?.impact ?? clamp((u.flash || 0) * 8, 0, 1);
   const wind =
     smooth(0.02, contact * 0.61, progress) *
     (1 - smooth(contact - 0.18, contact + 0.025, progress)) *
@@ -613,7 +736,7 @@ function hostile(j, u, id, t, fallen, gait, scale) {
     (1 - stagger);
   const crash = max(swing, min(1, (u.impact || 0) * 7));
   const rush = u.rush ? 1 : 0;
-  const phase = (u.walk || 0) / (151 * max(0.45, scale));
+  const phase = motor?.phase ?? (u.walk || 0) / (151 * max(0.45, scale));
   const f = phase * 2 * PI,
     shift = cos(f - 0.7) * gait;
   const breath = sin(
@@ -678,6 +801,12 @@ function hostile(j, u, id, t, fallen, gait, scale) {
     -0.53 * twist - 0.117 * shift + 0.048 * breath,
     0.027 * breath - 0.15 * stagger,
   );
+  if (motor) {
+    j.head.rotation.y += 0.43 * motor.ahead;
+    j.spine.rotation.y += 0.18 * motor.ahead;
+    j.spine.rotation.z -= 0.065 * motor.bank;
+    root.rotation.y += gait * motor.side * 0.31;
+  }
   for (const s of [-1, 1]) {
     const handed = s === 1,
       main = handed || claw,
@@ -762,12 +891,18 @@ function hostile(j, u, id, t, fallen, gait, scale) {
         z -= 0.321 * wind - 0.164 * crash;
       }
     }
+    if (!archer) {
+      followRotation(motor, arm.name, arm.quaternion, 84, boss ? 18 : 21);
+      followRotation(motor, elbow.name, elbow.quaternion, 71, 20);
+    }
+    const tool = pose(x, y, z);
+    if (!archer) followRotation(motor, "prop" + s, tool, 77, boss ? 19 : 25);
     turn.quaternion
       .copy(j.spine.quaternion)
       .multiply(arm.quaternion)
       .multiply(elbow.quaternion)
       .invert()
-      .multiply(pose(x, y, z));
+      .multiply(tool);
     const wing = j["wing" + s];
     if (wing) {
       const rhythm = t * (id === 8 ? 1.81 : 2.49) + 0.2 * s;
@@ -801,7 +936,7 @@ function hostile(j, u, id, t, fallen, gait, scale) {
             0.31 * stagger),
       );
     }
-    plant(j, s, id, gait, phase, rush, strength, fallen);
+    plant(j, s, id, gait, phase, rush, strength, fallen, 0, null, motor);
   }
   if (archer && j.nock) archery(j, progress, contact, period, stagger);
   j.cape.rotation.set(

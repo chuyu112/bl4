@@ -54,6 +54,7 @@ try {
       "09 招式定格/" + role + " · " + h.skills[[2, 4, 1, 1, 0][i]][0],
     );
     await add("stills", "land-" + i, "05 章节/" + level);
+    await add("stills", "wide-" + i, "12 默认战斗视角/" + level);
     await add("stills", "combat-" + i, "06 交锋/" + boss);
     await add("portraits", "view-" + (i + 5), "07 首领/" + boss);
     await add("portraits", "bust-" + (i + 5), "07 首领/" + boss + " · 近景");
@@ -79,7 +80,7 @@ try {
     ["hell", "11 首领施法/09 狱火冲锋"],
   ];
   for (const [file, label] of additional) await add("spells", file, label);
-  assert.equal(unique.size, 65);
+  assert.equal(unique.size, 70);
   const temp = path.join(dir, name + ".zip"),
     env = { ...process.env, COPYFILE_DISABLE: "1", LC_ALL: "en_US.UTF-8" };
   execFileSync(

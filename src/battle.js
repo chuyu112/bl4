@@ -1,7 +1,7 @@
 import { staggerTime } from "./tactics.js";
 import { onVaultKill } from "./vaults.js";
 import { Enemies, inWarning } from "./enemies.js";
-import { pt, dist, ang, clamp, at, tick, lerp } from "./geometry.js";
+import { K, pt, dist, ang, clamp, at, tick, lerp } from "./geometry.js";
 import { follow } from "./camera.js";
 export class Battle extends Enemies {
   constructor(run, sound) {
@@ -349,7 +349,7 @@ export class Battle extends Enemies {
         py = p.y;
       if (this.trail.length) this.nav.followRoute(p, this.trail, d);
       else this.nav.move(p, d, dir);
-      p.walk += Math.hypot(p.x - px, p.y - py);
+      p.walk += Math.hypot(p.x - px, (p.y - py) / K);
       if (p.walk > (p.nextFoot || 34)) {
         p.stride = -(p.stride || 1);
         p.nextFoot = p.walk + 68;

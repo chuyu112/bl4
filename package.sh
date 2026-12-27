@@ -8,10 +8,8 @@ app="$tempdir/烬誓.app"
 dir="$app/Contents"
 mkdir -p "$dir/MacOS" "$dir/Resources"
 node mac-assets.mjs "$dir/Resources"
-for arch in arm64 x86_64; do
-  swiftc -parse-as-library -O -target "${arch}-apple-macosx13.0" src/App.swift -o "$tempdir/EmberOath-$arch"
-done
-lipo -create "$tempdir/EmberOath-arm64" "$tempdir/EmberOath-x86_64" -output "$dir/MacOS/EmberOath"
+swiftc -parse-as-library -O -target arm64-apple-macosx13.0 src/App.swift -o "$dir/MacOS/EmberOath"
+[[ "$(lipo -archs "$dir/MacOS/EmberOath")" == arm64 ]]
 version="$(node -p "require('./package.json').version")"
 build="$(node -p "require('./package.json').version.split('.').reduce((n,s)=>n*100+Number(s),0)")"
 cat >"$dir/Info.plist" <<PLIST
@@ -25,6 +23,7 @@ cat >"$dir/Info.plist" <<PLIST
 <key>CFBundleIconFile</key><string>Ember.icns</string>
 <key>CFBundleVersion</key><string>$build</string>
 <key>CFBundleShortVersionString</key><string>$version</string>
+<key>LSRequiresNativeExecution</key><true/>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>NSHighResolutionCapable</key><true/>

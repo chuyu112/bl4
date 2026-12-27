@@ -331,7 +331,7 @@ export class Vigil {
     const group = (this.group = new T.Group());
     this.chorus = { value: 0 };
     group.add(
-      (this.dais = new T.Mesh(plinth(flames), light.material("floor"))),
+      (this.dais = new T.Mesh(plinth(flames), light.material("dais"))),
     );
     this.feet = footShadows();
     group.add(this.feet);

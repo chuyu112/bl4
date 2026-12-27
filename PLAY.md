@@ -2,7 +2,13 @@
 
 五位英雄穿过沉没的墓园、崩裂的冰桥与熔岩长廊，去关上永夜之门。这是一款原创、中文、离线单人的俯视角动作角色扮演游戏。战斗、怪物行动和法术碰撞均由游戏引擎实时计算。
 
-## 3.3　角色与战场
+## 3.4　战场视野与动作
+
+- 默认战斗镜头拉远。相同窗口下，野外和试炼的人物显示高度比 3.3 小约 20%，近身首领战小约 17.5%。远距离首领战仍会自动取景，让双方都留在画面里。滚轮或减号、等号可调距离，按反斜杠复位。图鉴近景保留原有倍率。
+- 横移时让肩膀朝向目标，双脚侧向跨步。后退、急停和转身会转移重心。普攻连按时，烬刃骑士会接反手斩和收尾重击，刺客会左右手交替出刀。感受动作也可以进入图鉴，连续按 J。
+- 灰烬修道院添了拼花石台与彩窗。冰堡的松枝堆着雪，墓园路边有蕨叶与残剑。桥下能看到峡谷、岩层和断拱。人物身后的地面反光更弱，盔甲和武器边缘受光更明显。
+
+## 角色与战场
 
 - 五人在主菜单中列阵。点击三维角色、头像，或按 1 至 5 选择对应位置。选中的人向前迈步，上一位退回。
 - 第一章击杀 40 只魔物或点燃两座祭坛就能迎战戈尔。达到条件的旧档可以直接选「迎战戈尔」。
@@ -21,9 +27,9 @@
 
 ## 开始玩
 
-- 在 Mac 上先解压 [烬誓-Mac.zip](https://github.com/chuyu112/bl4/releases/download/v3.3.0/EmberOath-Mac.zip)。支持 macOS 13 及以上，内含 Apple Silicon 和 Intel 两种架构。本地签名，未做开发者公证。
+- 在 Mac 上先解压 [烬誓-Mac.zip](https://github.com/chuyu112/bl4/releases/download/v3.4.0/EmberOath-Mac.zip)。支持 macOS 13 及以上，仅支持 Apple 芯片（arm64，含 M4）。本地签名，未做开发者公证。
 - Mac 版启动时会显示加载进度。超过 12 秒会提示继续等待或点击重试。若重复提示载入失败，请从完整的 Mac 压缩包重新解压应用。更新游戏无需删除存档。
-- 也可以在带键盘和鼠标的电脑上用新版 Chrome 打开[离线包](https://github.com/chuyu112/bl4/releases/download/v3.3.0/EmberOath-offline.zip)中的烬誓.html。这一个文件包含整款游戏和图像、音频资源，保存到本地即可运行，不需要安装游戏引擎、联网或启动服务器。
+- 也可以在带键盘和鼠标的电脑上用新版 Chrome 打开[离线包](https://github.com/chuyu112/bl4/releases/download/v3.4.0/EmberOath-offline.zip)中的烬誓.html。这一个文件包含整款游戏和图像、音频资源，保存到本地即可运行，不需要安装游戏引擎、联网或启动服务器。
 - 初次建议选「雷铸圣使」和「普通」。点击「开始征途」，按住 J 攻击敌群，按 Q 引发连锁闪电。受伤按 E 恢复并获得护盾，誓能满时按 F 施放雷神降临。
 - 刚进一章或重生后，可以先转动镜头看清道路。第一次移动、攻防或交互会开始战斗。中途续战保留敌人的警戒状态。营火重生点位于火盆旁，可以直接按 G 找铁匠。
 - 按回车追踪主线目标。第一章击杀 40 只魔物，或点亮两座祭坛并击退守卫。出现首领提示后，在野外任意位置按回车打开首领面板，再按回车开战。胜利后按 1、2 或 3 领取誓印，按回车进入第二章。M 打开地图，点金色菱形可以自动前往目标。「试」是可选挑战。
@@ -108,13 +114,13 @@
 
 | 文件 | 用途 |
 |---|---|
-| [Mac 版](https://github.com/chuyu112/bl4/releases/download/v3.3.0/EmberOath-Mac.zip) | 解压后双击运行，自动存档 |
-| [单文件网页](https://github.com/chuyu112/bl4/releases/download/v3.3.0/EmberOath-offline.zip) | 含离线游戏和资源。在地址末尾加 `#formation` 可以直接查看列阵 |
-| [实机截图包](https://github.com/chuyu112/bl4/releases/download/v3.3.0/EmberOath-4K.zip) | 65 张 3840 × 2160 实机截图，包含选角、列阵、21 个角色、招式定格、地图与首领战 |
-| [角色模型](https://github.com/chuyu112/bl4/releases/download/v3.3.0/EmberOath-characters.zip) | 21 份含骨骼与贴图的 GLB，共 156 段动画，附五位英雄的 Blender 工程 |
-| [图片与音频](https://github.com/chuyu112/bl4/releases/download/v3.3.0/EmberOath-assets.zip) | 原始 PNG、WAV、生成提示词、运行素材和应用图标 |
-| [原始网格](https://github.com/chuyu112/bl4/releases/download/v3.3.0/TripoSG-raw-meshes.zip) | TripoSG 生成的 30 份高密度 PLY，仅含几何 |
-| [源码](https://github.com/chuyu112/bl4/releases/download/v3.3.0/EmberOath-source.zip) | 含完整工程、21 个带动画的模型、原始图像和声音、绑定数据及生成脚本 |
+| [Mac 版](https://github.com/chuyu112/bl4/releases/download/v3.4.0/EmberOath-Mac.zip) | 解压后双击运行，自动存档 |
+| [单文件网页](https://github.com/chuyu112/bl4/releases/download/v3.4.0/EmberOath-offline.zip) | 含离线游戏和资源。在地址末尾加 `#formation` 可以直接查看列阵 |
+| [实机截图包](https://github.com/chuyu112/bl4/releases/download/v3.4.0/EmberOath-4K.zip) | 70 张 3840 × 2160 实机截图，包含五章默认战斗视角、选角、列阵、21 个角色、招式定格、地图与首领战 |
+| [角色模型](https://github.com/chuyu112/bl4/releases/download/v3.4.0/EmberOath-characters.zip) | 21 份含骨骼与贴图的 GLB，共 174 段动画，其中 62 段可循环，附五位英雄的 Blender 工程 |
+| [图片与音频](https://github.com/chuyu112/bl4/releases/download/v3.4.0/EmberOath-assets.zip) | 原始 PNG、WAV、生成提示词、运行素材和应用图标 |
+| [原始网格](https://github.com/chuyu112/bl4/releases/download/v3.4.0/TripoSG-raw-meshes.zip) | TripoSG 生成的 30 份高密度 PLY，仅含几何 |
+| [源码](https://github.com/chuyu112/bl4/releases/download/v3.4.0/EmberOath-source.zip) | 含完整工程、21 个带动画的模型、原始图像和声音、绑定数据及生成脚本 |
 
 发布页提供上表中的文件。单独下载源码时，执行对应的构建命令后生成发行文件。人物设定图由图像模型制作，几何由本地 [TripoSG](https://github.com/VAST-AI-Research/TripoSG) 生成。武器单独建模，材质烘焙与动作绑定在推理后完成。盔甲边缘、发丝和披风在极近处仍可能看见纹理拉伸。
 
@@ -142,7 +148,7 @@ npm run screenshots
 ./verify-release.sh
 ```
 
-- [五位英雄的 Blender 工程](https://github.com/chuyu112/bl4/releases/download/v3.3.0/TripoHeroes.blend) 含角色、打包贴图和每人十二段动作，含 Approach 向前迈步，默认选中 Formation 列阵循环。要单独选取英雄，可以在大纲视图中关闭其他角色和展台集合。执行 `npm run models:tripo` 重新生成。原有 [3.1 建模工程](authoring/EmberOath.blend) 供教堂模型维护和历史对照。执行重建命令前先备份手动修改。
+- [五位英雄的 Blender 工程](https://github.com/chuyu112/bl4/releases/download/v3.4.0/TripoHeroes.blend) 含打包贴图和 78 段角色动作，包括 Approach 向前迈步，默认选中 Formation 列阵循环。要单独选取英雄，可以在大纲视图中关闭其他角色和展台集合。执行 `npm run models:tripo` 重新生成。原有 [3.1 建模工程](authoring/EmberOath.blend) 供教堂模型维护和历史对照。执行重建命令前先备份手动修改。
 - `npm run models:library` 在模型导出后校验 21 份 GLB，并在 models 目录下按英雄、首领与魔物分类。
 - `npm run assets` 从原始 PNG 生成运行贴图，`./import-audio.sh` 通过 FFmpeg 导入原始音效。素材出处与生成提示词见 [原画目录](raw/README.md)。
 - [项目维护说明](agent.md) 和 [完成记录](memory.md) 列出了代码入口、验证方法和当前边界。

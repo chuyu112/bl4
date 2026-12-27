@@ -1,3 +1,4 @@
+import { Ribbon } from "./ribbon.js";
 import { SpellFields } from "./spell-fields.js";
 import { Volley } from "./volley.js";
 import { Aether } from "./aether.js";
@@ -44,6 +45,7 @@ export class Sorcery {
     mesh.visible = false;
     scene.add(mesh);
     this.history = [];
+    this.ribbon = new Ribbon();
     this.ice = new IceField(scene);
     this.volley = new Volley(scene);
     this.cinders = new Cinders(scene);
@@ -393,22 +395,7 @@ export class Sorcery {
         }
       }
     }
-    for (let i = 1; i < this.history.length; i++) {
-      const a = this.history[i - 1],
-        b = this.history[i];
-      const ga = (1 - (t - a.t) / 0.142) ** 2,
-        gb = (1 - (t - b.t) / 0.142) ** 2;
-      for (let j = 0; j < a.samples.length; j++) {
-        const [p, q, r] = a.samples[j],
-          [u, v, w] = b.samples[j];
-        if (r.distanceToSquared(w) > 240 ** 2) continue;
-        this.tri(p, q, u, 0, 0.36 * ga, 0);
-        this.tri(u, v, q, 0, 0.36 * gb, 0.36 * ga);
-        this.tri(q, r, v, 0.26 * ga, ga, 0.26 * gb);
-        this.tri(r, v, w, ga, 0.26 * gb, gb);
-        this.ray(r, w, 4, 0.31 * ga, 0.31 * gb);
-      }
-    }
+    this.ribbon.draw(this, this.history, t);
   }
   cut(f, k, h) {
     const r = f.r,

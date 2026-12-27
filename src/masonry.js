@@ -1,5 +1,6 @@
 // The walking surface stays continuous under the raised masonry. All four corners
 // follow the same grade as the game terrain, so the curb never floats on a hill.
+import { sanctuaries, tessellate } from "./inlays.js";
 import { PI, TAU, abs, sin, cos, tone, min, max } from "./mesh.js";
 import { random, K, S, clamp } from "./geometry.js";
 const umber = 0x443c35,
@@ -9,8 +10,10 @@ export function paving(g, b, field, height) {
   const l = b.l,
     rand = random(1951 + l * 413),
     pick = (x, y) => x + (y - x) * rand();
-  const size = l === 3 ? 89 : 103,
-    H = l === 3 ? 79 : 63,
+  const sanctums = sanctuaries(b, field);
+  const seams = random(42941 + l * 174);
+  const size = l === 3 ? 85 : 89,
+    H = l === 3 ? 70 : 56,
     room = b.room;
   const W = b.nav.w,
     D = b.nav.h / K;
@@ -93,6 +96,10 @@ export function paving(g, b, field, height) {
     const z = (j + 0.5) * H;
     for (let i = 0; i < W / size; i++) {
       let x = (i + (l === 3 ? 0.5 : j % 2 ? 0.5 : 0)) * size;
+      if (
+        sanctums.some((q) => (q.x - x) ** 2 + (q.z - z) ** 2 < (q.r + 26) ** 2)
+      )
+        continue;
       const m = field.sample(x, z);
       if (m > -57) continue;
       const r = Math.hypot(x - 900, z - 564 / K);
@@ -106,9 +113,24 @@ export function paving(g, b, field, height) {
       const carved =
         (l === 3 && i % 4 === 1 && j % 4 === 0) ||
         (l !== 1 && l !== 2 && rand() < 0.036);
-      lay(x, z, size, H, carved ? 15 : 16, carved);
+      // Split weathered pavers along one of two cuts, with the same
+      // pitch as adjacent blocks. Keep carved cornerstones intact.
+      const breakage = [0.29, 0.51, 0.41, 0.147, 0.39][l];
+      if (!carved && seams() < breakage) {
+        const split = 0.31 + 0.38 * seams();
+        if (seams() < 0.74) {
+          lay(x - size * (1 - split) * 0.5, z, size * split, H, 16, false);
+          if (seams() > 0.15)
+            lay(x + size * split * 0.5, z, size * (1 - split), H, 16, false);
+        } else {
+          lay(x, z - H * (1 - split) * 0.5, size, H * split, 16, false);
+          if (seams() > 0.18)
+            lay(x, z + H * split * 0.5, size, H * (1 - split), 16, false);
+        }
+      } else lay(x, z, size, H, carved ? 15 : 16, carved);
     }
   }
+  tessellate(g, b, field, height, sanctums);
   // The way into each shrine is marked by a damaged brass compass. The grooves
   // are true bevelled strips laid along the changing elevation, not a sprite.
   if (!room) {

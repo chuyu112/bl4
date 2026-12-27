@@ -128,7 +128,7 @@ export function focusSound(enabled) {
   quiet = !enabled;
   settings(config);
 }
-export function sound(name) {
+export function sound(name, chapter = 0, side = 1) {
   if (!audio || config.muted || quiet || !master) return;
   const t = audio.currentTime;
   if (t < (cooldowns[name] || 0)) return;
@@ -141,7 +141,7 @@ export function sound(name) {
       ready: 0.52,
       loot: 0.16,
       crash: 0.17,
-      step: 0.21,
+      step: 0.118,
     }[name] || 0.072);
   sample(name, t);
   if (name === "roar" || name === "bell") return;
@@ -263,10 +263,14 @@ export function sound(name) {
         voice(3500 - i * 440, 60, 0.88, 0.3, i * 0.073, true);
       voice(126, 41, 0.8, 0.18);
       break;
-    case "step":
-      voice(840, 130, 0.17, 0.038, 0, true);
-      voice(146, 75, 0.1, 0.018);
+    case "step": {
+      const grain = [960, 1640, 610, 1250, 720][chapter] || 840;
+      const rate = 1 + 0.046 * side + Math.random() * 0.067;
+      voice(grain * rate, 131, chapter === 1 ? 0.208 : 0.123, 0.041, 0, true);
+      voice(152 * rate, 71, 0.113, 0.023);
+      voice(grain * 1.43 * rate, 314, 0.061, 0.012, 0.049, true);
       break;
+    }
     default:
       voice(138, 30, 0.94, 0.23);
       voice(2100, 60, 0.92, 0.43, 0, true);

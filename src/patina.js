@@ -115,7 +115,16 @@ void main(){
  vec3 color=(albedo*light+spec*(.46+.67*L))*(closeAO*floorAO);
  // In the field a weak skylight picks the silhouette out of dark paving.
  color+=mix(.049,.012,gallery)*sky*(.17+grazing+.22*max(0.,N.y));
+ // A cold upper window and warm reflected steel catch opposite bevels.
+ // Fade the extra edge light as the player zooms into the armour.
+ float field=(1.-gallery)*clamp((selectionLight-1.)*5.78,0.,1.);
+ vec3 side=normalize(vec3(V.z,0.,-V.x));
+ float edge=1.-facing;
+ float edgeLight=edge*edge*(.25+.75*smoothstep(-.38,.53,N.y));
+ vec3 fill=mix(vec3(.94,.68,.38),vec3(.59,.81,1.),.5+.5*dot(N,side));
+ color+=field*fill*(edgeLight*(.207+.071*metal)+.023*metal)*closeAO*floorAO;
  color=film(color*mix(1.49,1.13,gallery));
+ color+=field*(color-vec3(.285))*.127;
  // Stronger black level on the exhibition floor, gentle warmth in the skin.
  vec3 printStock=color*(1.12+.076*color)-.037;
  color=mix(color,printStock*mix(vec3(.987,.973,.968),vec3(1.,.982,.946),skin),gallery*.79);

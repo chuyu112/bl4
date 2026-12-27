@@ -37,9 +37,9 @@ try {
     }
   }
   for (const [type, n] of Object.entries({
-    "raw.png": 119,
+    "raw.png": 121,
     "raw.wav": 10,
-    "art.webp": 91,
+    "art.webp": 93,
     "art.mp3": 10,
     "icons.png": 10,
     "icons.icns": 1,
@@ -52,12 +52,12 @@ try {
 
 [原图及音频清单](raw/README.md)列出了各组原图、生成提示词与音频用途。每个目录都与源码采用相同的文件名。
 
-- [raw](raw/) 收录 119 张原始 PNG 图像、10 段 WAV 音频与提示词。
-- [art](art/) 收录 91 张运行时 WebP 纹理和 10 段 MP3。
+- [raw](raw/) 收录 121 张原始 PNG 图像、10 段 WAV 音频与提示词。
+- [art](art/) 收录 93 张运行时 WebP 纹理和 10 段 MP3。
 - [icons](icons/) 收录 10 种桌面图标尺寸及 ICNS 文件。
 - [文件校验](SHA256SUMS.txt)列出本压缩包中的素材与说明文件摘要。
 
-[模型与动作](https://github.com/chuyu112/bl4/releases/tag/v3.3.0)可单独下载。角色包内有 GLB 和 Blender 工程，另提供未经减面的 PLY 网格。
+[模型与动作](https://github.com/chuyu112/bl4/releases/tag/v3.4.0)可单独下载。角色包内有 GLB 和 Blender 工程，另提供未经减面的 PLY 网格。
 `,
   );
   const zip = path.join(stage, name + ".zip");

@@ -1,3 +1,6 @@
+import { extendRavine } from "./ravine.js";
+import { scatter } from "./wayside.js";
+import { weatherMap } from "./weathering.js";
 import { PavingView } from "./paving-view.js";
 import { WalkSurface } from "./footing.js";
 import * as T from "three";
@@ -144,14 +147,14 @@ function platform(b, field) {
   if (b.room) {
     let hue =
       l === 1 ? 0x96d4ed : l === 2 ? 0x78855a : l === 4 ? 0xab4232 : 0xba9053;
-    g.at(900, 0.3, 564 / K, 0, 1, () => {
+    g.at(900, 1.89, 564 / K, 0, 1, () => {
       const R = b.vault ? 207 : 318;
       for (let i = 0; i < 5; i++)
         g.ring(
           0,
           0,
           0,
-          R * [0.32, 0.37, 0.87, 0.93, 1][i],
+          R * [0.145, 0.302, 0.82, 0.935, 1][i],
           i === 3 ? 3.5 : 1.8,
           hue,
           1,
@@ -159,22 +162,8 @@ function platform(b, field) {
         );
       for (let i = 0; i < 16; i++)
         g.at(0, 0, 0, (i * PI) / 8, 1, () => {
-          let a = R * 0.37,
-            u = i % 2 ? R * 0.7 : R * 0.92;
-          g.line(
-            [
-              [0, 0, a],
-              [-24, 0, a + 39],
-              [0, 0, u],
-              [24, 0, a + 39],
-              [0, 0, a],
-            ],
-            1.9,
-            hue,
-            1,
-            4,
-          );
-          g.box(0, 0.2, R * 0.97, 11, 1.1, 13, hue, 1);
+          g.box(0, 0.3, R * 0.969, 7, 1.7, 11, hue, 1);
+          if (i % 2 === 0) g.box(0, 0.6, R * 1.015, 4, 1.9, 18, hue, 1);
         });
       for (let s of [-1, 1])
         for (let k = 0; k < 2; k++)
@@ -300,9 +289,20 @@ export class District {
       const key =
         type +
         ":" +
-        (["tree", "hill", "heath", "scree", "pyre", "fallen", "ruin"].includes(
-          type,
-        )
+        ([
+          "tree",
+          "hill",
+          "heath",
+          "scree",
+          "pyre",
+          "fallen",
+          "ruin",
+          "butte",
+          "bracken",
+          "hoarfrost",
+          "vespers",
+          "embers",
+        ].includes(type)
           ? Math.floor(rng() * 3)
           : 0);
       if (!batch.has(key)) batch.set(key, []);
@@ -488,6 +488,10 @@ export class District {
       (small ? 1125 : depth) / K,
       random(743761 + b.l * 113),
     );
+    scatter(put, field, b);
+    extendRavine(put, field, b);
+    if (floor.material.uniforms)
+      this.weather = weatherMap(batch, b, floor.material);
     for (let [key, items] of batch) {
       const [type, i] = key.split(":"),
         geo = type === "abbey" ? sculpt("abbey") : stonework(type, l, +i + 1);
@@ -497,10 +501,22 @@ export class District {
         lighting.material("building"),
         items.length,
       );
-      const minor = ["heath", "scree", "pyre", "fallen", "rock"].includes(type);
+      const minor = [
+        "heath",
+        "scree",
+        "pyre",
+        "fallen",
+        "rock",
+        "hoarfrost",
+        "bracken",
+        "embers",
+        "vespers",
+      ].includes(type);
       const regular = lighting.material("masonry");
       const weathered =
-        minor && type !== "fallen" ? lighting.material("debris") : regular;
+        minor && !["fallen", "vespers", "embers"].includes(type)
+          ? lighting.material("debris")
+          : regular;
       const opaque = new T.InstancedMesh(geo, regular, items.length);
       opaque.frustumCulled = false;
       const mask = new T.InstancedMesh(geo, lighting.material("coverage"), 1);
@@ -612,6 +628,7 @@ export class District {
     }
   }
   dispose() {
+    this.weather?.dispose();
     for (const { mesh, mask, opaque } of this.meshes) {
       mesh.dispose();
       mask.dispose();

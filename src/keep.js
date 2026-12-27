@@ -1,4 +1,7 @@
 import { Foundry, PI, TAU, abs, max, min, sin, cos, tone } from "./mesh.js";
+import { spruce, twigs } from "./evergreen.js";
+import { ravine } from "./ravine.js";
+import { vergeDetails } from "./wayside.js";
 import { arcade, shrine } from "./masonry.js";
 import { remains } from "./remnants.js";
 import { random } from "./geometry.js";
@@ -61,7 +64,7 @@ function pillar(g, l, h = 257) {
       g.oval(0, h - 14, 42, 3, 5, 3, flame, 5, 6, 5);
     });
 }
-function windowPane(g, W, h, stone, lit) {
+function windowPane(g, W, h, stone, lit, pane) {
   const z = 2;
   g.box(0, h * 0.33, z, W * 2, h * 0.66, 6, dark);
   for (const s of [1, -1]) {
@@ -85,24 +88,45 @@ function windowPane(g, W, h, stone, lit) {
       [s * 0.8 * W, h * 0.8, z],
       dark,
     );
-    for (let j = 0; j < 2; j++) {
-      const x = s * W * (0.16 + 0.4 * j),
-        height = h * (0.78 - j * 0.15);
-      g.box(x, height * 0.54, 6, W * 0.26, height * 0.86, 4, lit, 5);
-      g.rod(
-        [x, height * 0.97, 6],
-        [x, height * 1.12, 6],
-        W * 0.14,
-        0,
-        lit,
-        5,
-        4,
-      );
-    }
+  }
+  // Trace the leaded arch in the mesh. The atlas only supplies glass,
+  // with stone mullions, a sill and the bronze ribs in front of it.
+  g.grid(10, 5, (u, v) => {
+    const k = Math.abs(2 * u - 1);
+    const top = h * (0.945 - 0.19 * k - 0.124 * k * k);
+    g.point(
+      (2 * u - 1) * W * 0.865,
+      2 + v * top,
+      7.6,
+      lit,
+      18,
+      (pane + 0.018 + u * 0.964) / 3,
+      0.01 + (v * top) / h,
+    );
+  });
+  for (const side of [-1, 1]) {
+    g.rod(
+      [side * W * 1.24, -6, 6],
+      [side * W * 1.24, h * 0.76, 6],
+      3.7,
+      3.6,
+      stone,
+      8,
+      6,
+    );
+    g.rod(
+      [side * W * 1.24, h * 0.76, 6],
+      [side * W * 1.24, h * 0.96, 6],
+      7,
+      0,
+      stone,
+      8,
+      6,
+    );
   }
   g.box(0, 0, 7, 2.5 * W, 9, 24, stone, 8, 1);
-  for (let j = 1; j < 5; j++) g.box(0, j * h * 0.14, 10, W * 1.64, 3, 4, iron);
-  g.ring(0, h * 0.74, 10, W * 0.33, 2, gold, 1, 12, true);
+  for (let j of [1, 3]) g.box(0, j * h * 0.18, 10, W * 1.73, 1.45, 2, iron);
+  g.ring(0, h * 0.759, 11, W * 0.275, 1.42, gold, 1, 16, true);
 }
 function spire(g, l) {
   let [stone, cap, cloth, fire] = chapters[l];
@@ -111,7 +135,9 @@ function spire(g, l) {
     g.box(0, j, 0, 225, 13, 225, cap, 7, 4);
   for (let i = 0; i < 4; i++)
     g.at(0, 0, 0, PI * 0.5 * i, 1, () => {
-      g.at(0, 68, 106, 0, 1, () => windowPane(g, 37, 171, cap, fire));
+      g.at(0, 68, 106, 0, 1, () =>
+        windowPane(g, 42, 183, cap, fire, (i + [0, 1, 2, 1, 0][l]) % 3),
+      );
       g.box(92, 59, 98, 37, 508, 38, cap, 8, 3);
       g.rod([92, 300, 98], [92, 426, 98], 29, 0, stone, 7, 5);
       g.box(0, 275, 107, 162, 21, 9, cap, 9);
@@ -213,53 +239,7 @@ function brazier(g, l) {
 function tree(g, l, rng) {
   const dead = l === 2,
     bark = dead ? 0x534035 : 0x443436;
-  if (l === 1) {
-    col(g, 0, 0, 12, -35, 242, bark, 7);
-    for (let i = 0; i < 5; i++) {
-      let y = 32 + i * 41,
-        w = 110 - i * 15;
-      for (let j = 0; j < 11; j++) {
-        const a = (j * TAU) / 11 + i * 2.31,
-          s = sin(a),
-          t = cos(a),
-          h = w * (0.62 + rng() * 0.42);
-
-        const dip = rng() * 23;
-        g.path(
-          [
-            [0, y + 50, 0, 4],
-            [s * h * 0.54, y + 24, t * h * 0.54, 2.74],
-            [s * h, y - dip, t * h, 0],
-          ],
-          bark,
-          7,
-          5,
-        );
-        for (let k = 0; k < 7; k++) {
-          let angle = a + (rng() - 0.5) * 0.9,
-            d = sin(angle),
-            e = cos(angle),
-            f = 0.24 + rng() * 0.56,
-            J = 11 + rng() * 19;
-          const x = s * h * f,
-            z = t * h * f,
-            Y = y + 56 - f * (41 + dip),
-            u = h * (1 - f) * 0.68;
-          g.path(
-            [
-              [x, Y, z, 5],
-              [x + d * u * 0.55, Y - J * 0.63, z + e * u * 0.55, 10.4],
-              [x + d * u, Y - J, z + e * u, 0],
-            ],
-            k % 3 === 1 ? 0xa8b7bf : 0x263738,
-            k % 3 === 1 ? 11 : 7,
-            4,
-          );
-        }
-      }
-    }
-    return;
-  }
+  if (l === 1) return spruce(g, rng);
   g.path(
     [
       [0, -40, 0, 51],
@@ -319,6 +299,7 @@ function tree(g, l, rng) {
         7,
         5,
       );
+      twigs(g, rng, L, h, bark);
     });
   }
 }
@@ -341,7 +322,9 @@ export function stonework(name, l, seed = 1) {
   const g = new Foundry(),
     rng = random(seed * 777 + 98),
     [rock, cap, cloth, fire] = chapters[l];
-  remains(g, name, l, rng, rock);
+  remains(g, name, l, rng, rock, seed);
+  ravine(g, name, l, rng, rock);
+  vergeDetails(g, name, l, rng, seed);
   if (name === "gallery") arcade(g, l, rock, cap);
   if (name === "shrineWall") shrine(g, l, rock, cap);
   if (name === "plinth") {

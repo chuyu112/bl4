@@ -54,7 +54,7 @@ for (const path of ["raw", "raw/v2"]) {
 }
 const tracks = fs.readdirSync("art").filter((f) => f.endsWith(".mp3"));
 assert.equal(tracks.length, 10);
-assert.equal(originals, 62);
+assert.equal(originals, 64);
 assert.equal(frames, 236);
 console.log(
   originals,

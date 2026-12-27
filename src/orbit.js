@@ -29,6 +29,7 @@ export function setupOrbit(world, canvas, getState) {
         framing: 0,
         resume: 0,
         slot: 4,
+        combo: 0,
         auto: true,
         rate: 1,
         paused: false,
@@ -121,7 +122,12 @@ export function setupOrbit(world, canvas, getState) {
         false,
         !!document.querySelector("#page.unframed"),
         preparePortrait(view, dt),
-        { dt, dx: view.panX * view.close, dy: view.panY * view.close },
+        {
+          dt,
+          combo: view.combo,
+          dx: view.panX * view.close,
+          dy: view.panY * view.close,
+        },
       );
     },
   };

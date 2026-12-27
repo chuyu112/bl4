@@ -206,6 +206,10 @@ export class Realm {
       center = aimCamera(this.camera, view),
       focus = position(b, b.p);
     this.last = b.t;
+    if (this.trackWorld !== b) {
+      this.tracks = [];
+      this.trackWorld = b;
+    }
     this.district.update(
       view,
       v(focus.x, focus.y + 71, focus.z),
@@ -228,6 +232,7 @@ export class Realm {
       let m = bodies.get(u);
       if (!m) {
         m = this.mesh(id);
+        m.userData.runtime = "combat";
         m.userData.shade = shadowActor(
           m,
           this.shadowGeometry(id),
@@ -259,7 +264,16 @@ export class Realm {
       m.scale.setScalar(factor);
       const root = m.userData.pose.root;
       root.userData.stance ??= new Stance(this.district.surface, m);
-      root.userData.stance.setRoot(dt);
+      if (!dt && m.userData.motor?.started)
+        m.position.y += root.userData.stance.lift ?? 0;
+      else root.userData.stance.setRoot(dt);
+      // A restrained key on the active hero keeps armour legible after
+      // the tactical view pulls back. Inspection lighting stays unchanged.
+      m.userData.selectionLight = hero
+        ? 1 + 0.173 * clamp((1.4 - view.zoom) / 0.68, 0, 1)
+        : u.boss
+          ? 1.07
+          : 1;
       m.userData.hit = clamp((u.flash || 0) * 5, 0, 0.68);
       m.userData.glow =
         u.freeze > 0
@@ -272,6 +286,22 @@ export class Realm {
                 ? 0.2
                 : 0;
       animate(m, u, id, b.t, dt, PI / 2 - facing, fell);
+      if (hero && dt > 0 && !fell) {
+        const step = m.userData.motor.step;
+        if (step) {
+          const boot = m.userData.pose["foot" + step].getWorldPosition(v());
+          this.tracks.push({
+            x: boot.x,
+            y: boot.z * K,
+            dir: PI / 2 - m.rotation.y,
+            side: step,
+            time: b.t,
+          });
+          b.sound("step", b.l, step);
+        }
+        while (this.tracks.length && b.t - this.tracks[0].time > 4.2)
+          this.tracks.shift();
+      }
     };
     body(b.p, b.h, b.dying ? clamp((1.1 - b.dying) * 1.5, 0, 1) : 0);
     for (let e of [...b.en, ...b.allies])
@@ -439,6 +469,24 @@ export class Realm {
         dt,
         yaw,
       );
+      if (id === active && lock > 0) {
+        // Match the close-up's relaxed guard before switching stages.
+        // Re-evaluate in the same bind space so both poses share the
+        // exact same feet and the model never slides with the camera.
+        const snapshots = (m.userData.salute ??= m.skeleton.bones.map((j) => ({
+          q: j.quaternion.clone(),
+          p: j.position.clone(),
+        })));
+        m.skeleton.bones.forEach((j, k) => {
+          snapshots[k].p.copy(j.position);
+          snapshots[k].q.copy(j.quaternion);
+        });
+        animate(m, {}, id, t, dt, yaw);
+        m.skeleton.bones.forEach((j, k) => {
+          j.position.lerp(snapshots[k].p, 1 - lock);
+          j.quaternion.slerp(snapshots[k].q, 1 - lock);
+        });
+      }
       if (id === active)
         keyLight = [
           x - 29,
@@ -532,6 +580,7 @@ export class Realm {
       this.light.setChapter(0, true);
     }
     if (id < 0) return this.company(spin, tilt, zoom, t, control);
+    this.hero.userData.runtime = "studio";
     if (control) this.hero.userData.heading = spin;
     animate(
       this.hero,
@@ -541,6 +590,7 @@ export class Realm {
         attack,
         swingDuration: 0.83,
         cast: slot,
+        combo: control?.combo || 1,
       },
       id,
       t,

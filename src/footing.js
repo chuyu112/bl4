@@ -20,7 +20,8 @@ export class WalkSurface {
         b = 3 * order[j + 1],
         c = 3 * order[j + 2],
         k = ink[order[j] * 4 + 3];
-      if (k !== 6 && k !== 11 && k !== 13 && k !== 15 && k !== 16) continue;
+      if (k !== 6 && k !== 11 && k !== 13 && k !== 15 && k !== 16 && k !== 17)
+        continue;
       const x = p[a],
         z = p[a + 2],
         u = p[b],

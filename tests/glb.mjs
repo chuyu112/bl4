@@ -45,7 +45,10 @@ for (const dir of process.argv.includes("--all")
                 ? 18
                 : 19,
     );
-    assert.equal(json.animations.length, enemies ? 6 : 12);
+    assert.equal(
+      json.animations.length,
+      enemies ? 6 : [17, 15, 16, 15, 15][id],
+    );
     assert(json.images.length >= 2);
     assert(json.images.every((i) => i.bufferView != null && !i.uri));
     assert.equal(json.buffers.length, 1);
@@ -57,6 +60,14 @@ for (const dir of process.argv.includes("--all")
           "Idle",
           "Formation",
           "Approach",
+          "StrafeLeft",
+          "StrafeRight",
+          "Backpedal",
+          ...(id === 0
+            ? ["Backhand", "Finisher"]
+            : id === 2
+              ? ["LeftCut"]
+              : []),
           "Run",
           "Evade",
           "Hit",
@@ -71,7 +82,14 @@ for (const dir of process.argv.includes("--all")
         names.some((x) => x.includes("_" + key)),
         key,
       );
-    // Every idle and line-up channel should meet itself after one loop.
+    for (const a of json.animations) {
+      const timing = json.accessors[a.samplers[0].input];
+      assert(
+        timing.count - 1 >= timing.max[0] * 60 - 1e-4,
+        a.name + " sampling",
+      );
+    }
+    // A looping clip must meet its first frame on all bones.
     const binOffset = 28 + bytes.readUInt32LE(12);
     if (!enemies) {
       const walk = json.animations.find((a) => a.name.endsWith("_Approach"));
@@ -88,7 +106,7 @@ for (const dir of process.argv.includes("--all")
       assert(dz > 0.41 && dz < 0.52, filename + " root shift " + dz);
     }
     for (const clip of json.animations.filter((a) =>
-      /_(Idle|Formation)$/.test(a.name),
+      /_(Idle|Formation|Run|StrafeLeft|StrafeRight|Backpedal)$/.test(a.name),
     )) {
       for (const { output } of clip.samplers) {
         const a = json.accessors[output],

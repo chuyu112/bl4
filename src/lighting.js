@@ -1,3 +1,4 @@
+import { deposits } from "./weathering.js";
 import { propMap } from "./relics.js";
 import { patina } from "./patina.js";
 import * as T from "three";
@@ -7,7 +8,23 @@ import { v } from "./mesh.js";
 // All rigs are bound at the origin. Each joint matrix already maps the bind
 // pose into world space. Keep the small palettes in uniforms for both passes
 // and evaluate a weighted transform once per vertex.
+// Flags and vegetation share the exact same vertex displacement in
+// their shadow, coverage and colour passes. Pins stay attached to poles.
 const deform = `
+#ifdef USE_INSTANCING
+uniform float clock;
+vec3 gust(vec3 world,vec2 uv,float surface){
+  bool cloth=abs(surface-2.)<.25;
+  if(!cloth&&abs(surface-19.)>.25)return world;
+  float anchor=cloth?1.-uv.y:uv.y;
+  float u=world.x*.0071+world.z*.0063;
+  float ripple=sin(clock*2.7+u+world.y*.029)+.5*sin(1.41*u+clock*4.1+uv.x*4.3);
+  float wave=anchor*anchor*(cloth?12.:3.04)*ripple;
+  world.x+=wave;world.z+=wave*.49;
+  world.y-=abs(wave)*.21;
+  return world;
+}
+#endif
 #ifdef USE_SKINNING
  uniform mat4 pose[36];
  mat4 skinWorld(){
@@ -23,6 +40,9 @@ const deform = `
 const depthVertex =
   deform +
   `
+#ifdef USE_INSTANCING
+attribute vec4 ink;
+#endif
 void main(){
  #ifdef USE_SKINNING
    vec4 world=skinWorld()*vec4(position,1.);
@@ -30,6 +50,7 @@ void main(){
    vec4 q=vec4(position,1.);
    #ifdef USE_INSTANCING
     q=instanceMatrix*q;
+    q.xyz=gust(q.xyz,uv,ink.w);
    #endif
    vec4 world=modelMatrix*q;
  #endif
@@ -66,6 +87,7 @@ void main(){
   }
   #ifdef USE_INSTANCING
   transformed=(instanceMatrix*vec4(transformed,1.)).xyz;
+  transformed=gust(transformed,uv,ink.w);
   objectNormal=mat3(instanceMatrix)*objectNormal;
   #endif
   vec4 wp=modelMatrix*vec4(transformed,1.);
@@ -73,8 +95,17 @@ void main(){
   #endif
   p=wp.xyz;
   paint=ink;
+  #ifdef USE_SKINNING
   if(ink.w>18.5)paint.g=1.-smoothstep(.14,.78,abs(normal.z));
+  #endif
   tex=uv;localPt=position;
+  #ifdef USE_INSTANCING
+    if(abs(ink.w-18.)<.25){
+      vec2 at=instanceMatrix[3].xz;
+      float col=mod(floor(at.x*.006)+floor(at.y*.013),3.);
+      tex.x=fract(tex.x+col/3.);
+    }
+  #endif
   lightCoord=(sunVP*wp).xyz*.5+.5;
   #ifdef REMOTE_LIGHTS
   // Keep the moving light on the weapon and the nearest spell or fire
@@ -121,7 +152,12 @@ void main(){
  gl_FragColor=vec4(0.);
 }`;
 const fragment = `
-uniform sampler2D rock,ornament,paving,ruins,detritus,blacksteel,facade,tracery;
+uniform sampler2D rock,ornament,paving,ruins,detritus,blacksteel,facade,tracery,rosette,lancets;
+uniform mediump vec3 climate;
+#ifdef PAVEMENT
+uniform sampler2D weatherMap;
+uniform float weatherScale;
+#endif
 uniform highp sampler2DShadow shade;
 uniform mediump vec3 key,eye,haze,sun,sky,ember;uniform vec3 focus,center;
 #ifdef REMOTE_LIGHTS
@@ -201,11 +237,35 @@ void main(){
   detail=r*3.2+debris*2.;metal=.29;
  }
  else if(a<12.5){base*=.35+noise*1.28;detail=noise*3.;metal=.55;}
+ else if(a>18.5){base*=vec3(.62,.68,.47)+noise*.73;detail=noise*.22;metal=.061;}
+ else if(a>17.5){
+  vec3 glass=texture2D(lancets,tex).rgb;
+  base=mix(glass*vec3(1.07,1.,.91),glass.bgr,climate.x*.57);
+  base*=vec3(.86)+paint.rgb*.45;
+  base+=paint.rgb*.083*glass.g;
+  base*=.91+.125*noise+.034*cos(clock*2.1+p.y*.041);
+  hot=.91;detail=glass.g*1.2;
+ }
+ else if(a>16.5){
+  vec3 tile=texture2D(rosette,tex).rgb;
+  mediump float grout=smoothstep(.12,.27,tile.g);
+  mediump float gild=smoothstep(.37,.73,tile.r);
+  base*=tile*1.61*(.665+noise*.57);
+  base=mix(base,paint.rgb*(.48+.6*noise),.158);
+  metal=.18+.34*gild;
+  damp=.13+.4*noise;
+  detail=.87*grout+.69*noise+1.33*tile.g;
+ }
  else if(a>15.5){
   float chip=texture2D(blacksteel,axis/288.).g;
   vec3 stone=texture2D(ruins,axis/475.).rgb;
   base*=(.44+stone*1.15)*(.52+noise*.86)*(.79+.48*chip);
-  detail=stone.g*1.53+noise*1.83+chip*.91;metal=.16;
+  vec2 rim=abs(tex-.5);
+  float border=smoothstep(.396,.5,max(rim.x,rim.y));
+  float corner=clamp(1.58*(.63-chip)+.42*noise,0.,1.);
+  base*=1.03-border*.33+rim.x*.1;
+  base+=vec3(.12,.107,.096)*border*corner;
+  detail=stone.g*1.36+noise*1.49+chip*.72-border*corner*1.1;metal=.16;
   damp=smoothstep(.31,.68,noise)*.63;
  }
  else if(a>13.5){
@@ -214,6 +274,7 @@ void main(){
  }
  else { vec3 mud=texture2D(detritus,axis/744.).rgb;
   base*=mud*2.82*(.71+noise*.64);detail=mud.g*3.9+noise*.48;metal=.17; }
+${deposits}
  mediump vec3 norm=relief(N,p,detail);
  mediump float sh=shadowAt(lightCoord,norm);
  mediump float diffuse=max(0., dot(norm,key));
@@ -249,10 +310,27 @@ void main(){
   shine+=metal*flame[i]*l*.44*power*power;
  }
  light+=ember*(1.-smoothstep(-95.,100.,p.y))*(.5-.5*norm.y);
+#ifdef PAVEMENT
+ if(damp>.49){
+   mediump float wet=smoothstep(.49,.95,damp);
+   mediump float smoothPool=pow(clamp(dot(normalize(vec3(-.33,.86,-.35)),r),0.,1.),9.);
+   shine+=wet*(.043+.37*smoothPool)*sky;
+ }
+#endif
  mediump vec3 col=base*light+shine*(.39+damp*.35);
  col=max(vec3(0.),(col-.032)*1.055);
  col=col/(1.+max(col-.62,vec3(0.))*.76);
  col=mix(col,base*(1.03+.13*sin(clock*5.))+.049,hot);
+#ifdef PAVEMENT
+ // The projected footprint of the body falls farther behind the boots
+ // in an oblique view. Reduce busy specular detail on this patch alone.
+ vec3 under=p-focus;
+ under-=eye*dot(under,eye);
+ under.y*=.78;
+ float coverage=1.-smoothstep(.04,1.,dot(under,under)*.000038);
+ float reflected=dot(col,vec3(.2126,.7152,.0722));
+ col*=1.-coverage*(.174+.19*smoothstep(.09,.68,reflected));
+#endif
 
  float len=length(p.xz-center.xz);
   float smoke=texture2D(rock,p.xz*.00046+clock*vec2(.009,-.006)).r;
@@ -294,7 +372,7 @@ void main(){
  light+=ember*(1.-smoothstep(-95.,100.,p.y))*(.5-.5*N.y);
  mediump float tint=mix(.8+grain*.44,.26+grain*1.35,step(.5,paint.w));
  mediump vec3 base=paint.rgb*tint;
- if(paint.w>10.5)base+=vec3(.13,.155,.17)*smoothstep(.32,.59,grain);
+ if(abs(paint.w-11.)<.25)base+=vec3(.13,.155,.17)*smoothstep(.32,.59,grain);
  mediump vec3 col=max(vec3(0.),(base*light-.032)*1.055);
  col=col/(1.+max(col-.62,vec3(0.))*.76);
  float len=length(p.xz-center.xz);
@@ -328,7 +406,10 @@ export class Lighting {
     this.rt.depthTexture.minFilter = this.rt.depthTexture.magFilter =
       T.LinearFilter;
     this.depth = new T.ShaderMaterial({
-      uniforms: { pose: { value: new Float32Array(36 * 16) } },
+      uniforms: {
+        clock: { value: 0 },
+        pose: { value: new Float32Array(36 * 16) },
+      },
       vertexShader: depthVertex,
       fragmentShader: "void main(){gl_FragColor=vec4(0.);}",
       side: T.DoubleSide,
@@ -339,6 +420,7 @@ export class Lighting {
       shade: this.rt.depthTexture,
       key: v(-0.72, 1.07, -0.39).normalize(),
       eye: v(),
+      climate: v(),
       focus: v(),
       center: v(),
       lamps: Array.from({ length: 5 }, () => new T.Vector4(0, 0, 0, 0)),
@@ -373,6 +455,8 @@ export class Lighting {
       "blacksteel",
       "facade",
       "tracery",
+      "rosette",
+      "lancets",
     ]) {
       const tex = new T.Texture(art[k]);
       tex.needsUpdate = true;
@@ -385,10 +469,17 @@ export class Lighting {
     if (this.mats.has(name)) return this.mats.get(name);
     const hero = name.startsWith("hero");
     const m = new T.ShaderMaterial({
-      defines: ["building", "masonry", "floor", "props", "debris"].includes(
-        name,
-      )
-        ? { REMOTE_LIGHTS: 1 }
+      defines: [
+        "building",
+        "masonry",
+        "floor",
+        "props",
+        "debris",
+        "dais",
+      ].includes(name)
+        ? name === "floor"
+          ? { REMOTE_LIGHTS: 1, PAVEMENT: 1 }
+          : { REMOTE_LIGHTS: 1 }
         : {},
       depthFunc: name === "building" ? T.EqualDepth : T.LessEqualDepth,
       colorWrite: name !== "coverage",
@@ -451,6 +542,11 @@ export class Lighting {
   setChapter(l, studio = false) {
     let [dark, fog, sky, sun, under] = skies[l];
     this.gl.setClearColor(studio ? 0x0c090a : dark);
+    this.u.climate.set(
+      +(l === 1),
+      [0.88, 0.58, 0.96, 0.47, 0.26][l],
+      +(l === 4),
+    );
     this.u.haze.copy(vec(fog));
     this.u.sky.copy(vec(sky));
     this.u.sun.copy(vec(sun));
@@ -491,6 +587,7 @@ export class Lighting {
       m.uniforms.clock.value = t;
       if (m.uniforms.gallery) m.uniforms.gallery.value = studio ? 1 : 0;
     }
+    this.depth.uniforms.clock.value = t;
     gl.setRenderTarget(this.rt);
     scene.overrideMaterial = this.depth;
     cam.layers.set(0);

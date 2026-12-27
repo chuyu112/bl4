@@ -31,7 +31,10 @@ for (let n = 1; n <= 21; n++) {
   const buf = fs.readFileSync(path.join(dir, name));
   const text = buf.subarray(20, 20 + buf.readUInt32LE(12)).toString("utf8");
   const gltf = JSON.parse(text);
-  assert.equal(gltf.animations.length, n <= 5 ? 12 : 6);
+  assert.equal(
+    gltf.animations.length,
+    n <= 5 ? [17, 15, 16, 15, 15][n - 1] : 6,
+  );
   assert(gltf.skins.length && gltf.textures.length);
   assert(!/\/(?:Users|home|private|Volumes)\//.test(text));
   const sha = createHash("sha256").update(buf).digest("hex");
@@ -76,7 +79,7 @@ fs.writeFileSync(
       base +
       "TripoSG-raw-meshes.zip)",
     "",
-    "英雄的 Approach 是具有前向位移的迈步动作。Formation 是列阵待机循环。J、Q、E、R、F 分别对应普攻、三项技能和终极技。施法光照、粒子和伤害由游戏引擎处理。模型单位为米，正面朝向 +Z。",
+    "全套共 174 段动作，含 62 个循环，按每秒至少 60 次采样。英雄的 Approach 是具有前向位移的迈步动作。Formation 是列阵待机循环。StrafeLeft、StrafeRight、Backpedal 对应左移、右移和后退。骑士的 Backhand、Finisher 是第二、三击，刺客的 LeftCut 是左手追击。J、Q、E、R、F 分别对应普攻、三项技能和终极技。施法光照、粒子和伤害由游戏引擎处理。模型单位为米，正面朝向 +Z。",
     ...namesList,
     "",
     "参考 [重建流程](../authoring/tripo/README.md)、[TripoSG 许可](../authoring/tripo/TRIPO-LICENSE.md)和 [SHA-256 清单](SHA256SUMS.txt)。执行 npm run models:library 可从已生成的 GLB 更新此目录。",

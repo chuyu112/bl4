@@ -12,7 +12,7 @@ ditto -x -k dist/烬誓-Mac.zip "$workspace"
 unzip -q dist/烬誓-源码.zip -d "$workspace"
 for app in "$workspace/烬誓.app" "dist/烬誓.app"; do
     codesign --verify --deep --strict "$app"
-    for arch in arm64 x86_64; do lipo "$app/Contents/MacOS/EmberOath" -verify_arch "$arch"; done
+    [[ "$(lipo -archs "$app/Contents/MacOS/EmberOath")" == arm64 ]]
     /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$app/Contents/Info.plist"
     node mac-assets.mjs "$app/Contents/Resources" --verify
 done

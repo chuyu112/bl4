@@ -16,7 +16,10 @@ export function approach(id, fraction, heading) {
     follow = ease(0.516, 0.966, p);
   const forward = Math.sin(Math.PI * step),
     catchup = Math.sin(Math.PI * follow);
-  const roll = Math.sin(2 * Math.PI * p) * lead;
+  const roll = Math.sin(2 * Math.PI * ease(0, 1, p)) * lead;
+  const gather = Math.sin(Math.PI * ease(0, 0.23, p)),
+    landing = Math.sin(Math.PI * ease(0.38, 0.69, p));
+  const release = Math.sin(Math.PI * ease(0.8, 1, p));
   // Keep the movement parallel to the player's line of sight even when
   // the head is turned. Inverse yaw puts the two pins into local space.
   const side = -Math.sin(heading),
@@ -39,8 +42,14 @@ export function approach(id, fraction, heading) {
     step,
     follow,
     plant: [foot(-1), foot(1)],
-    load: Math.sin(Math.PI * p),
+    load: Math.sin(Math.PI * ease(0, 1, p)),
+    gather,
+    landing,
+    release,
     dip:
+      0.9 * gather +
+      0.82 * landing +
+      0.69 * release +
       2.5 * (forward + catchup) +
       4.9 * (step - follow) +
       1.4 * Math.sin(Math.PI * p),

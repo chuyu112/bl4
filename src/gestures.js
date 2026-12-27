@@ -1,3 +1,4 @@
+import { curveSample } from "./choreography.js";
 import { clamp } from "./geometry.js";
 // Additive animation applied above locomotion. Values are local radians at
 // wind-up, contact, follow-through and recovery, independent of frame rate.
@@ -29,27 +30,34 @@ const frames = [
     [-0.29, 0.07, 0.28, 0.43, -0.03, 0.11, 0.4],
   ],
 ];
-export function gesture(j, id, u, t) {
+const sinWeight = (t) => Math.sin(Math.PI * t);
+// Integrate a smooth acceleration ramp into the constant-speed spin.
+function rotation(t) {
+  const p = 0.082;
+  const one = (x) =>
+    (x * x * x) / (p * p) - (0.5 * x * x * x * x) / (p * p * p);
+  return t < p
+    ? one(t) / (1 - p)
+    : t > 1 - p
+      ? 1 - one(1 - t) / (1 - p)
+      : (t - p * 0.5) / (1 - p);
+}
+const times = [0, 0.23, 0.51, 0.735, 1];
+export function gesture(j, id, u, t, action) {
   const sequence = frames[id],
     slot = u.cast || 0;
-  const times = [0, 0.23, 0.51, 0.74, 1];
-  const phase = clamp(
-    t + (slot === 0 ? 0.09 * Math.sin(t * Math.PI) : 0),
-    0,
-    1,
-  );
-  const i =
-    phase < times[1] ? 0 : phase < times[2] ? 1 : phase < times[3] ? 2 : 3;
-  const f = (phase - times[i]) / (times[i + 1] - times[i]),
-    blend = f * f * (3 - 2 * f);
-  const gain = [0.72, 1, 0.89, 1.02, 1.19][slot] || 0.9;
-  const sample = (k) =>
-    ((sequence[i - 1]?.[k] || 0) * (1 - blend) +
-      (sequence[i]?.[k] || 0) * blend) *
-    gain;
-  const yaw = sample(0),
-    lift = sample(1),
-    beat = Math.sin(phase * Math.PI);
+  const phase = action.spin ? t : action.phase;
+  const gain = [0.74, 1, 0.89, 1.02, 1.13][slot] || 0.9;
+  const beat = sinWeight(phase);
+  const sample = (k) => {
+    const offset = [0.043, 0.022, -0.012, -0.013, -0.039, -0.064, -0.021][k];
+    return curveSample(times, sequence, k, phase + offset * beat) * gain;
+  };
+  const handCut = (id === 0 && !action.spin) || (id === 2 && slot === 0);
+  const yaw = handCut
+    ? -sample(0) * action.sign * (action.heavy ? 0.62 : action.brace ? 0.46 : 1)
+    : sample(0);
+  const lift = sample(1) + (action.heavy ? 0.22 * action.release : 0);
   const body = j.spine.rotation;
   body.y += yaw;
   body.x += lift;
@@ -102,10 +110,7 @@ export function gesture(j, id, u, t) {
   }
   if (id === 0 && slot === 1) {
     const n = u.turns || 1;
-    const spin =
-      n > 1
-        ? clamp((phase - 0.049) / 0.902, 0, 1)
-        : phase * phase * (3 - 2 * phase);
+    const spin = n > 1 ? rotation(phase) : phase * phase * (3 - 2 * phase);
     j.root.rotation.y += 2 * Math.PI * n * spin;
     if (n > 1) {
       const reach = Math.min(1, beat * 3);
@@ -115,7 +120,7 @@ export function gesture(j, id, u, t) {
     }
   }
   if (id === 3) j.root.position.y -= Math.max(0, lift) * 9;
-  if (slot === 4) j.root.position.y += beat * [2, 17, 3, 4, 23][id];
+  if (slot === 4) j.root.position.y += action.jump;
   if (slot === 2) j["arm-1"].rotation.y += 0.49 * beat;
   if (slot === 3) body.z -= 0.21 * beat;
 }

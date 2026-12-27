@@ -3,7 +3,7 @@ import { clamp } from "./geometry.js";
 // above their bind pose. Reserve room for the full arc before it arrives.
 // Per actor: rest height, half-length at full extension and zoom weight.
 const lifts = [
-  115, 115, 88, 117, 124, 93, 124, 116, 104, 104, 88, 88, 112, 126, 88, 88, 44,
+  129, 118, 88, 122, 124, 93, 124, 116, 104, 104, 88, 88, 112, 126, 88, 88, 44,
   34, 94, 44, 113,
 ];
 const ease = (x) => x * x * (3 - 2 * x);

@@ -22,6 +22,7 @@ import {
 import { newChallenge, nextOpponent, finishChallenge } from "./rush.js";
 import { challengeView, challengeResult } from "./challenge-view.js";
 import { Battle } from "./battle.js";
+import { Presentation } from "./presentation.js";
 import { camera } from "./camera.js";
 import { Stage } from "./composite.js";
 import { save, slot, markRun, native, time, persist } from "./profile.js";
@@ -176,7 +177,10 @@ function saveNow() {
     b.lastSave = b.t;
   }
 }
+const presentation = new Presentation();
+const tickSeconds = 1 / 60;
 function resetInput() {
+  presentation.clear();
   held.clear();
   pending.clear();
   left = false;
@@ -683,6 +687,10 @@ function action(text) {
       )
         display.slot = 0;
       if (display.paused) display.controls("pause");
+      display.combo =
+        display.slot === 0
+          ? (display.combo % (display.id === 0 ? 3 : 2)) + 1
+          : 0;
       display.swing = 0.83;
       if (hero) {
         const name = heroes[display.id].skills[display.slot][0];
@@ -1423,13 +1431,14 @@ function frame(now) {
   if (mode === "inspect" && world && ready) display.draw(now, elapsed);
   if (mode === "fight") {
     acc += elapsed;
-    while (acc >= 1 / 60 && !b.event && !b.result) {
-      b.update(1 / 60, input());
-      acc -= 1 / 60;
+    while (acc + 1e-9 >= tickSeconds && !b.event && !b.result) {
+      if (acc + 1e-9 < 2 * tickSeconds) presentation.snapshot(b);
+      b.update(tickSeconds, input());
+      acc = Math.max(0, acc - tickSeconds);
     }
     updateAim();
     if (now - lastHUD >= 32) refreshHover();
-    renderer.draw(b, config);
+    presentation.draw(renderer, b, config, acc / tickSeconds);
     if (now - lastHUD >= 32) {
       updateHUD(b);
       lastHUD = now;
@@ -1444,7 +1453,7 @@ function frame(now) {
       worldMusic = track;
       lastMusic = now;
     }
-    if (b.p.moving && !b.p.dash) sound("step");
+    if (!world && b.p.moving && !b.p.dash) sound("step");
     if (b.result) result();
     else if (b.event) handleEvent();
     else if (b.dirty || b.t > b.lastSave + 4) saveNow();
