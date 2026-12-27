@@ -17,7 +17,18 @@ const smooth = (a, b, t) => {
 };
 // Analytical two-link leg solve. The foot travels at the actual walking
 // speed for the grounded section, then returns on a lifted recovery arc.
-function plant(j, s, id, gait, phase, dash, load, fall, turning = 0) {
+function plant(
+  j,
+  s,
+  id,
+  gait,
+  phase,
+  dash,
+  load,
+  fall,
+  turning = 0,
+  pace = null,
+) {
   const hip = j["thigh" + s],
     shin = j["leg" + s],
     foot = j["foot" + s],
@@ -45,6 +56,12 @@ function plant(j, s, id, gait, phase, dash, load, fall, turning = 0) {
     bind.y + lift,
     bind.z + z,
   );
+  const sole = pace?.plant[s > 0 ? 1 : 0];
+  if (sole) {
+    ankle.x += sole.x;
+    ankle.y += sole.up;
+    ankle.z += sole.z;
+  }
   const stance = !fall && j.root.userData.stance;
   if (stance) stance.place(ankle, lift + (j.root.userData.air || 0), turning);
   const inv = j.root.quaternion.clone().invert();
@@ -74,7 +91,9 @@ function plant(j, s, id, gait, phase, dash, load, fall, turning = 0) {
     .multiply(inv)
     .multiply(
       pose(
-        gait * (back * (0.37 + 0.57 * cos(PI * swing)) - 0.16 * max(0, stride)),
+        gait *
+          (back * (0.37 + 0.57 * cos(PI * swing)) - 0.16 * max(0, stride)) +
+          (sole?.pitch || 0),
         s * (0.046 + 0.1 * fall),
         0,
       ),
@@ -281,6 +300,21 @@ export function motion(mesh, u, id, t, dt, angle = 0, fallen = 0) {
     j["wrist" + s].rotation.set(0, 0, 0);
   }
   if (u.formation) stand(j, id, t, breath);
+  if (u.pace) {
+    const { dip, roll, load, lead, lift, body } = u.pace;
+    root.position.y -= dip;
+    root.position.x -= 3.75 * roll;
+    root.rotation.z -= 0.046 * roll;
+    root.rotation.y += 0.105 * lead * load;
+    j.spine.rotation.y -= 0.195 * lead * load;
+    j.spine.rotation.x += 0.088 * load;
+    j.head.rotation.x -= 0.046 * load + 0.041 * body;
+    j.head.rotation.y += 0.09 * lead * load;
+    for (const s of [-1, 1]) {
+      j["arm" + s].rotation.x += s * lead * (0.153 * load + 0.078 * lift);
+      j["elbow" + s].rotation.x -= 0.069 * load;
+    }
+  }
   const pivotYaw = root.rotation.y;
   if (u.attack > 0) gesture(j, id, u, swing);
   // During a full turning cut the feet follow the pelvis. Solving both
@@ -301,7 +335,7 @@ export function motion(mesh, u, id, t, dt, angle = 0, fallen = 0) {
   root.userData.air = jump;
   root.position.y -= jump;
   for (const s of [-1, 1]) {
-    plant(j, s, id, gait, phase, dash, a, fallen, turning);
+    plant(j, s, id, gait, phase, dash, a, fallen, turning, u.pace);
     grip(j, s, id, gait, weight, dash, t, swing, u.formation);
   }
   if (cast || id === 3)
@@ -342,6 +376,11 @@ export function motion(mesh, u, id, t, dt, angle = 0, fallen = 0) {
           0.58,
         );
     }
+  }
+  if (u.pace) {
+    j.cape.rotation.x -= 0.193 * u.pace.load;
+    j.hem.rotation.x += 0.074 * u.pace.lift;
+    j.cape.rotation.y += 0.065 * u.pace.roll;
   }
   root.position.y += jump;
   root.rotation.y += turning;

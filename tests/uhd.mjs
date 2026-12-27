@@ -19,6 +19,9 @@ try {
       offline: true,
     });
     const errors = [];
+    p.on("console", (e) => {
+      if (e.type() === "error") errors.push(e.text().slice(0, 620));
+    });
     p.on("pageerror", (e) => {
       errors.push(e.message);
       console.error(e.message.slice(0, 120));

@@ -256,8 +256,9 @@ export class Stage extends Renderer {
         true,
       );
     }
-    for (let w of b.warn) this.warning(w, b, view);
-    if (b.aim) onPlane(p, () => drawTargeting(this, b));
+    // Only a target lock belongs on the overlay. All area casts and their
+    // afterglow are textured world meshes sharing the terrain depth buffer.
+    if (b.aim) onPlane(p, () => drawTargeting(this, b, true));
     for (let f of b.fx) {
       if (f.type === "label" || f.type === "death") continue;
       if (f.type === "trail") {
@@ -279,6 +280,7 @@ export class Stage extends Renderer {
         f.type === "bolt" ||
         f.type === "spikes" ||
         f.type === "slash" ||
+        f.type === "cleave" ||
         f.type === "spark"
       ) {
         continue;
@@ -289,9 +291,7 @@ export class Stage extends Renderer {
           2,
           0.93,
         );
-      } else if (
-        ["wave", "scar", "click", "chant", "cleave"].includes(f.type)
-      ) {
+      } else if (["wave", "scar", "click", "chant"].includes(f.type)) {
         onPlane(f, () => this.effect(f, b), 1, f.type === "wave" ? 0.62 : 0.83);
       } else if (f.type === "atlas") {
         // Keep the centre of a close cast readable. This only fades a
@@ -381,61 +381,6 @@ export class Stage extends Renderer {
       g.globalAlpha = 1;
     }
     drawCaptions(this, b, view, config.numbers !== false);
-  }
-  warning(w, b, view) {
-    // Project points along the real slope rather than projecting a flat plane at its origin.
-    if (b.room || w.r < 105) {
-      this.g.save();
-      view.apply(this.g, w);
-      this.drawWarning(w, b.t);
-      this.g.restore();
-      return;
-    }
-    const k = 1 - w.t / w.delay,
-      g = this.g;
-    const dot = (r, a, i) => {
-      let p = at(w, r, a),
-        q = view.project(p.x, p.y);
-      if (!i) g.moveTo(q.x, q.y);
-      else g.lineTo(q.x, q.y);
-    };
-    const shape = (q, stroke, fill) => {
-      g.beginPath();
-      if (w.shape === "line") {
-        let n = Math.ceil(w.r / 42),
-          a = w.a;
-        for (let j = 0; j < 2; j++)
-          for (let i = 0; i <= n; i++) {
-            let p = at(
-              at(w, q * w.r * (j === 0 ? i / n : 1 - i / n), a),
-              w.width,
-              a + (j === 0 ? 1 : -1) * Math.PI * 0.5,
-            );
-            let s = view.project(p.x, p.y);
-            if (!i && !j) g.moveTo(s.x, s.y);
-            else g.lineTo(s.x, s.y);
-          }
-      } else {
-        let r = w.inside || 0,
-          f = w.shape === "fan",
-          span = f ? w.arc : TAU;
-        if (f) dot(0, 0, 0);
-        for (let i = 0; i <= 60; i++)
-          dot(r + (w.r - r) * q, w.a + span * (i / 60 - 0.5), i || f);
-        if (r)
-          for (let i = 60; i >= 0; i--) dot(r, span * (i / 60 - 0.5), 60 - i);
-      }
-      g.closePath();
-      g.fillStyle = fill;
-      g.fill("evenodd");
-      g.strokeStyle = stroke;
-      g.lineWidth = 2.4;
-      g.stroke();
-    };
-    g.save();
-    shape(1, "#ff6136", "#a1111344");
-    shape(clamp(k, 0, 1), k > 0.73 ? "#ffebac" : "#ffad70", "#ff391947");
-    g.restore();
   }
 }
 const sinTime = Math.sin;

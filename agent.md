@@ -1,6 +1,14 @@
 # 烬誓 · 项目维护
 
-本目录是一款中文、单人、实时动作角色扮演游戏的独立工程。保留用户提供的原始文件。当前有五位原创英雄和五章主线，每章包含一座野外地图、一场首领战与一个可选试炼。3.2 使用 Three.js 和 WebGL 2 实时渲染场景和骨骼人物，法术另有粒子及特效图层。可发行内容不含视频。
+本目录是一款中文、单人、实时动作角色扮演游戏的独立工程。保留用户提供的原始文件。当前有五位原创英雄和五章主线，每章包含一座野外地图、一场首领战与一个可选试炼。3.3 使用 Three.js 和 WebGL 2 实时渲染场景和骨骼人物，法术另有粒子及特效图层。可发行内容不含视频。
+
+## 选角、首领和法术
+
+- `src/approach.js` 按落脚顺序推进并可反向播放。`src/realm.js` 共用营地、图鉴和列阵的五人站位。改动作后重新导出模型并执行 `npm run check:selection` 检查步幅、脚底和点击范围。
+- `src/encounter.js` 决定主线首领是否开放。仅第一章允许击杀 40 只敌人解锁。保留实际祭坛状态。首领挑战与试炼不可写入主线门外进度。`tests/encounter.mjs` 检查两条路线，`tests/hunt.mjs` 从无存档状态战斗到第二章。
+- `src/spell-surface.js` 在地表投射准备与命中光效，`src/spell-fields.js` 从技能判定和计时器构建地裂、冰棱和火焰。与 `src/tactics.js` 保持命中形状一致。`tests/fields.mjs` 检查坐标与回收，`tests/spells.mjs` 检查 WebGL 2 编译和实战，`tests/compat.mjs` 覆盖兼容显示。
+- 运行 `npm run models:library` 校验并更新仓库的 21 份 GLB 和 models/SHA256SUMS.txt。每个英雄有十二段动画，每个敌人有六段动画。
+- 公开仓库中的 `icons/` 保留 Mac 图标。用 `npm run assets:archive` 单独打包图片、音频及校验清单。源码包中的 `authoring/TripoHeroes.blend` 在 GitHub Release 也提供单独下载。
 
 ## 三维版本
 

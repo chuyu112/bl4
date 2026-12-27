@@ -15,7 +15,7 @@ for (let hard of [false, true])
         r.arena = !!ar;
         let b = new Battle(r);
         for (let f = 0; f < 60 * 240 && !b.result && !b.event; f++)
-          b.update(1 / 60, drive(b, f, true));
+          b.update(1 / 60, drive(b, f, true, { altars: true }));
         line.push(
           [
             b.result || b.event || "stuck",

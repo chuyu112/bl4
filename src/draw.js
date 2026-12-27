@@ -1,3 +1,4 @@
+import { ink } from "./sigil-ink.js";
 import { TAU, clamp, random, K } from "./geometry.js";
 export class Painter {
   constructor(ctx, art) {
@@ -146,67 +147,7 @@ export class Painter {
     g.restore();
   }
   drawWarning(w, t) {
-    const g = this.g,
-      k = 1 - w.t / w.delay;
-    g.save();
-    g.translate(w.x, w.y);
-    g.scale(1, K);
-    const big = w.kind !== "bite" && w.kind !== "melee";
-    const rim = big ? "#ff7a4c" : "#ff6744",
-      heat = big ? "#ff3e205e" : "#e62c1952";
-    const shape = (progress, stroke, fill, width) => {
-      g.beginPath();
-      if (w.shape === "line") {
-        g.save();
-        g.rotate(w.a);
-        g.rect(0, -w.width, w.r * progress, w.width * 2);
-        g.restore();
-      } else if (w.shape === "fan") {
-        g.moveTo(0, 0);
-        g.arc(0, 0, w.r * progress, w.a - w.arc / 2, w.a + w.arc / 2);
-        g.closePath();
-      } else {
-        let inside = w.inside || 0;
-        g.arc(0, 0, inside + (w.r - inside) * progress, 0, TAU);
-        if (inside) {
-          g.moveTo(inside, 0);
-          g.arc(0, 0, inside, 0, TAU, true);
-        }
-      }
-      if (fill) {
-        g.fillStyle = fill;
-        g.fill("evenodd");
-      }
-      g.strokeStyle = stroke;
-      g.lineWidth = width;
-      g.stroke();
-    };
-    shape(1, "#260609b0", "#5e000768", big ? 6 : 3);
-    shape(1, rim, "#ce14172d", big ? 2.7 : 1.6);
-    shape(
-      clamp(k, 0, 1),
-      k > 0.73 ? "#ffe4b0" : "#ffac71",
-      heat,
-      k > 0.7 ? 3 : 1.2,
-    );
-    if (big && w.shape === "line") {
-      g.rotate(w.a);
-      for (let x = 12 + ((t * 115) % 65); x < w.r - 8; x += 65)
-        this.path([x - 13, -12, x, 0, x - 13, 12], "#ffa772aa", 2.5);
-    }
-    if (big && w.shape === "circle") {
-      g.rotate(-t * 0.65);
-      let r = w.r;
-      for (let i = 0; i < 16; i++) {
-        g.rotate(TAU / 16);
-        this.path(
-          [-6, r + 2, 0, r - 11, 6, r + 2],
-          i % 4 === 0 ? "#ffd59a" : "#ffa686a0",
-          1.6,
-        );
-      }
-    }
-    g.restore();
+    ink(this, w, t);
   }
   lightning(x, y, toX, toY, c, seed) {
     let rng = random(seed),

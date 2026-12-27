@@ -1,3 +1,4 @@
+import { order } from "./approach.js";
 import { drill } from "./menagerie.js";
 import { drillResult } from "./ui.js";
 import { bytesFromBase64 } from "./packing.js";
@@ -87,6 +88,7 @@ let b = null,
   acc = 0,
   then;
 const display = setupOrbit(world, canvas, () => ({ mode, scale }));
+const stepSound = () => sound("step");
 let advanced = false,
   listening = null,
   drag = null,
@@ -636,8 +638,20 @@ function action(text) {
       if (a === "exhibit")
         i = [display.hero, display.boss, display.creature][i];
       if (!Number.isInteger(i) || i < 0 || i > 20) return;
+      const walkIn =
+        mode === "inspect" && display.id === -1 && i < 5 && display.close < 1.32
+          ? {
+              age: 0,
+              spin: display.turn,
+              tilt: display.pitch,
+              zoom: display.close,
+              footstep: stepSound,
+            }
+          : null;
       display.init(i);
+      display.walkIn = walkIn;
       show("inspect", inspectView(i, display.hero));
+      if (walkIn) page.classList.add("entering-hero");
       break;
     case "playback":
       if (mode === "inspect") display.controls(param);
@@ -646,6 +660,7 @@ function action(text) {
       if (mode === "inspect") display.reset();
       break;
     case "demoRun": {
+      display.finishEntry();
       if (display.paused) display.controls("pause");
       display.running = !display.running;
       const button = document.querySelector('[data-act="demoRun"]');
@@ -657,6 +672,7 @@ function action(text) {
     }
     case "demoSwing":
     case "move": {
+      display.finishEntry();
       if (mode !== "inspect" || display.id < 0) return;
       const hero = display.id < 5;
       display.slot = hero ? (a === "move" ? i : (display.slot + 1) % 5) : 4;
@@ -1131,6 +1147,10 @@ document.addEventListener("click", (e) => {
     return;
   }
   let el = e.target.closest("button");
+  if (!el && mode === "menu" && world && ready) {
+    const id = world.heroAt(point(e));
+    if (id >= 0) action("pick:" + id);
+  }
   if (!el) return;
   if (el.dataset.act) action(el.dataset.act);
   else if (
@@ -1225,7 +1245,7 @@ window.onkeydown = (e) => {
   }
   if (mode === "inspect" && display.id < 0) {
     if (/^Digit[1-5]$/.test(k))
-      action("look:" + [2, 1, 0, 3, 4][Number(k.slice(-1)) - 1]);
+      action("look:" + order[Number(k.slice(-1)) - 1]);
     if (k === "Enter") action("look:" + display.hero);
     return;
   }
@@ -1247,9 +1267,18 @@ window.onkeydown = (e) => {
       return;
     }
   }
-  if (mode === "menu" && ["ArrowLeft", "ArrowRight"].includes(k)) {
-    action("pick:" + ((save.h + (k === "ArrowLeft" ? 4 : 1)) % 5));
-    return;
+  if (mode === "menu") {
+    if (["ArrowLeft", "ArrowRight"].includes(k)) {
+      action(
+        "pick:" +
+          order[(order.indexOf(save.h) + (k === "ArrowLeft" ? 4 : 1)) % 5],
+      );
+      return;
+    }
+    if (/^Digit[1-5]$/.test(k)) {
+      action("pick:" + order[Number(k.at(-1)) - 1]);
+      return;
+    }
   }
   if (mode === "reward" && /^Digit[123]$/.test(k)) {
     action("perk:" + r.choices[+k.at(-1) - 1]);
@@ -1350,8 +1379,6 @@ function input() {
 let worldMusic = "",
   lastMusic = -10,
   lastHUD = -1;
-let campHero = -1,
-  campSince = 0;
 let frameSample = 0,
   frameCount = 0;
 function frame(now) {
@@ -1372,29 +1399,27 @@ function frame(now) {
   let elapsed = Math.max(0, Math.min(0.126, (now - (then ?? now)) / 1000));
   then = now;
   if (mode === "menu" && world && ready && !document.hidden) {
-    if (campHero !== save.h) {
-      campHero = save.h;
-      campSince = now;
-    }
-    const progress = (now - campSince) / 1000;
-    const hold = Math.exp(-progress * 1.83);
-    const angle =
-      [-0.39, -0.163, -0.187, -0.31, -0.198][save.h] +
-      0.128 * Math.sin(progress * 0.5) +
-      hold * 0.177;
-    const lens = save.h === 4 || save.h === 1 ? 1.608 : 1.736;
     world.inspect(
-      save.h,
-      angle,
-      0.075,
-      lens + 0.079 * hold,
+      -1,
+      0.025 * Math.sin(now * 0.00053),
+      0.235,
+      0.625,
       now / 1000,
       0,
       null,
       0,
-      true,
+      false,
+      false,
+      0,
+      {
+        dt: elapsed,
+        camp: true,
+        active: save.h,
+        footstep: stepSound,
+        dy: -6,
+      },
     );
-  } else campHero = -1;
+  }
   if (mode === "inspect" && world && ready) display.draw(now, elapsed);
   if (mode === "fight") {
     acc += elapsed;

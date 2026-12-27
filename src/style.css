@@ -1654,8 +1654,8 @@ aside .accent {
   animation: open 0.18s linear;
 }
 .streak {
-  left: 37px;
-  top: 179px;
+  left: 8px;
+  top: calc(100% + 6px);
   font-size: 24px;
   color: #ffd792;
   font-weight: bold;
@@ -3302,8 +3302,8 @@ main[data-engine="3d"] #page.menu .menu-shade {
       90deg,
       #080505fc 0%,
       #080606eb 23%,
-      #090706ad 36%,
-      transparent 59%
+      #090706af 34%,
+      transparent 48%
     ),
     radial-gradient(
       ellipse 49% 68% at 69% 41%,
@@ -3319,10 +3319,21 @@ main[data-engine="3d"] #page.menu .menu-shade {
       #0b080644
     );
 }
+#page.menu .brand {
+  left: 67px;
+}
+#page.menu .select {
+  left: 84px;
+  width: 496px;
+}
+#page.menu .menu-foot {
+  left: 82px;
+}
 #page.menu .pick span {
   background: var(--cameos) var(--cameo) 0 / 700% 300%;
 }
 
+[data-screen="inspect"] #page.entering-hero,
 [data-screen="inspect"] #page:has(.formation) {
   background:
     radial-gradient(ellipse 78% 72% at center, transparent 51%, #100b09ad),
@@ -3530,4 +3541,33 @@ main[data-engine="3d"] #page.menu .menu-shade {
 }
 .chapter-action:hover b {
   text-shadow: 0 0 10px #ff9656;
+}
+
+#page.menu .pick kbd {
+  position: absolute;
+  left: 3px;
+  bottom: 7px;
+  min-width: 17px;
+  text-align: center;
+  background: linear-gradient(90deg, #160f0bea, #160c0691);
+  border-right: 1px solid #eacb9777;
+  font: bold 13px/18px Georgia;
+  text-shadow: 0 1px 3px black;
+  color: #eacb97;
+}
+.entering-hero .display-info,
+.entering-hero .display-weapon:not(.display-info *),
+.entering-hero .exhibit-moves:not(.display-info *) {
+  animation: approach-title 1s ease both;
+}
+@keyframes approach-title {
+  0%,
+  52% {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
 }

@@ -7,7 +7,12 @@ export function setupOrbit(world, canvas, getState) {
     hero: 0,
     boss: 5,
     creature: 10,
+    finishEntry() {
+      view.walkIn = null;
+      document.querySelector("#page")?.classList.remove("entering-hero");
+    },
     init(id) {
+      view.finishEntry();
       if (id >= 0 && id < 5) view.hero = id;
       else if (id >= 5 && id < 10) view.boss = id;
       else if (id >= 10) view.creature = id;
@@ -34,6 +39,7 @@ export function setupOrbit(world, canvas, getState) {
       });
     },
     controls(action) {
+      view.finishEntry();
       if (action === "next") {
         view.paused = true;
         view.step += 1 / 30;
@@ -62,6 +68,35 @@ export function setupOrbit(world, canvas, getState) {
       const dt = view.paused ? view.step : elapsed * view.rate;
       view.step = 0;
       view.time = (view.time ?? now / 1000 - dt) + dt;
+      if (view.walkIn) {
+        const step = view.walkIn;
+        step.age += dt;
+        if (step.age < 1.045) {
+          const tilt = step.tilt + (0.103 - step.tilt) * Math.min(1, step.age);
+          world.inspect(
+            -1,
+            step.spin,
+            tilt,
+            step.zoom,
+            view.time,
+            0,
+            null,
+            0,
+            false,
+            false,
+            0,
+            {
+              dt,
+              active: view.hero,
+              age: step.age,
+              closeUp: true,
+              footstep: step.footstep,
+            },
+          );
+          return;
+        }
+        view.finishEntry();
+      }
       if (view.auto && !orbit) {
         view.hold = Math.max(0, view.hold - dt);
         if (!view.hold) {
@@ -93,6 +128,7 @@ export function setupOrbit(world, canvas, getState) {
   let orbit = null;
   if (!world) return view;
   view.reset = () => {
+    view.finishEntry();
     view.panX = view.panY = 0;
     view.close = 1;
     view.auto = true;
@@ -113,6 +149,7 @@ export function setupOrbit(world, canvas, getState) {
         world.magnify = clamp(world.magnify * amount, 0.67, 2.75);
       }
     } else {
+      view.finishEntry();
       view.auto = false;
       view.turn -= rotate;
       view.close = clamp(view.close * amount, 0.72, 5.1);
@@ -193,6 +230,7 @@ export function setupOrbit(world, canvas, getState) {
       let x = (e.clientX - orbit.x) / scale,
         y = (e.clientY - orbit.y) / scale;
       if (mode === "inspect") {
+        if (Math.abs(x) + Math.abs(y) > 1) view.finishEntry();
         if (orbit.pan) {
           view.panX = clamp(view.panX + x / view.close, -690, 690);
           view.panY = clamp(view.panY + y / view.close, -790, 380);
@@ -215,15 +253,30 @@ export function setupOrbit(world, canvas, getState) {
   for (let name of ["blur", "pointercancel", "pointerup"])
     window.addEventListener(
       name,
-      () => {
+      (e) => {
         if (
           name === "pointerup" &&
           orbit?.mode === "inspect" &&
           orbit.distance < 4
-        )
-          document
-            .querySelector("#page.unframed")
-            ?.classList.remove("unframed");
+        ) {
+          const page = document.querySelector("#page");
+          if (page.classList.contains("unframed"))
+            page.classList.remove("unframed");
+          else if (view.id === -1) {
+            const { scale } = getState(),
+              box = document.querySelector("main").getBoundingClientRect();
+            const id = world.heroAt({
+              x: (e.clientX - box.left) / scale,
+              y: (e.clientY - box.top) / scale,
+            });
+            if (id >= 0)
+              page
+                .querySelector(
+                  'button.company-name[data-act="look:' + id + '"]',
+                )
+                ?.click();
+          }
+        }
         orbit = null;
       },
       true,

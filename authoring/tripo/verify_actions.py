@@ -42,7 +42,7 @@ def measure(path, index):
     for track in rig.nla_tracks:
         track.mute = True
     actions = list(bpy.data.actions)
-    assert len(actions) == (11 if index < 5 else 6), (path.name, len(actions))
+    assert len(actions) == (12 if index < 5 else 6), (path.name, len(actions))
     clips = []
     for action in actions:
         rig.action = action
@@ -75,7 +75,7 @@ def verify():
         results = [measure(file, i) for i, file in enumerate(paths)]
     actions = [a for data in results for a in data["acts"]]
     loops = [a for a in actions if a["type"] in ("Idle", "Formation", "Run")]
-    assert len(actions) == 151 and len(loops) == 47
+    assert len(actions) == 156 and len(loops) == 47
     print(len(actions), "animations", len(loops), "loops.",
           "Weakest movement (mm)", min(a["max_mm"] for a in actions),
           "worst loop seam (mm)", max(a["end_mm"] for a in loops), flush=True)

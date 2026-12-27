@@ -6,8 +6,20 @@ mkdir -p dist
 workspace="$(mktemp -d "$PWD/dist/.source-XXXXXX")"
 trap 'rm -rf "$workspace"' EXIT
 folder="$workspace/烬誓-源码"
-mkdir -p "$folder"/{art,raw/sound,raw/v2,src,tests}
+mkdir -p "$folder"/{art,raw/sound,raw/v2,src,tests,icons}
+cp icons/*.{png,icns} "$folder/icons/"
+if [[ -e .gitattributes ]]; then cp .gitattributes "$folder/"; fi
 cp .gitignore *.md *.mjs *.sh package.json package-lock.json "$folder/"
+if [[ -d preview ]]; then mkdir -p "$folder/preview"; cp preview/*.jpg "$folder/preview/"; fi
+if [[ -d models && -f models/README.md ]]; then
+  (cd models && shasum -c SHA256SUMS.txt)
+  mkdir -p "$folder/models"
+  cp models/README.md models/SHA256SUMS.txt "$folder/models/"
+  for group in heroes bosses creatures; do
+    mkdir -p "$folder/models/$group"
+    cp models/"$group"/*.glb "$folder/models/$group/"
+  done
+fi
 mkdir -p "$folder/authoring"
 cp authoring/*.{py,mjs,blend} "$folder/authoring/"
 mkdir -p "$folder/authoring/tripo/surfaces" "$folder/raw/tripo"

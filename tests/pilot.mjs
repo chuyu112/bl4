@@ -25,7 +25,14 @@ export function drive(b, frame, smart = true, opts = {}) {
     }
     if (changed) b.recalc();
   }
-  const obj = b.objective;
+  // Full exploration deliberately keeps going after a hunt unlocks the
+  // gate. A second test takes the newly unlocked boss route immediately.
+  const obj =
+    opts.altars && b.l === 0 && !b.room
+      ? b.goals
+          .filter((g) => !g.done)
+          .sort((g, h) => dist(p, g) - dist(p, h))[0] || b.objective
+      : b.objective;
   const nearest = b.near(p, 580, true)[0];
   const aim = b.drill ? nearest || obj : b.arena ? b.boss : nearest;
   if (b.drill && !aim) return { dir: null, active: new Set() };
@@ -42,7 +49,7 @@ export function drive(b, frame, smart = true, opts = {}) {
         nearNode.kind === "goal" &&
         b.l === 0 &&
         !nearNode.active) ||
-      (nearNode === b.gate && b.objective === b.gate))
+      (nearNode === b.gate && obj === b.gate))
   )
     b.interact(nearNode);
   if (aim) {

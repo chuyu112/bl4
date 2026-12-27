@@ -45,7 +45,7 @@ for (const dir of process.argv.includes("--all")
                 ? 18
                 : 19,
     );
-    assert.equal(json.animations.length, enemies ? 6 : 11);
+    assert.equal(json.animations.length, enemies ? 6 : 12);
     assert(json.images.length >= 2);
     assert(json.images.every((i) => i.bufferView != null && !i.uri));
     assert.equal(json.buffers.length, 1);
@@ -56,6 +56,7 @@ for (const dir of process.argv.includes("--all")
       : [
           "Idle",
           "Formation",
+          "Approach",
           "Run",
           "Evade",
           "Hit",
@@ -72,6 +73,20 @@ for (const dir of process.argv.includes("--all")
       );
     // Every idle and line-up channel should meet itself after one loop.
     const binOffset = 28 + bytes.readUInt32LE(12);
+    if (!enemies) {
+      const walk = json.animations.find((a) => a.name.endsWith("_Approach"));
+      const path = walk.channels.find(
+        (c) => c.target.path === "translation" && c.target.node === 1,
+      );
+      const accessor = json.accessors[walk.samplers[path.sampler].output];
+      const view = json.bufferViews[accessor.bufferView];
+      const base =
+        binOffset + (view.byteOffset || 0) + (accessor.byteOffset || 0);
+      const dz =
+        bytes.readFloatLE(base + 12 * (accessor.count - 1) + 8) -
+        bytes.readFloatLE(base + 8);
+      assert(dz > 0.41 && dz < 0.52, filename + " root shift " + dz);
+    }
     for (const clip of json.animations.filter((a) =>
       /_(Idle|Formation)$/.test(a.name),
     )) {

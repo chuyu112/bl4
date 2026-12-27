@@ -362,7 +362,7 @@ export class World {
     if (this.vault) return vaultTarget(this);
     if (this.drill) return this.en.find((e) => e.hp > 0);
     if (this.arena) return this.boss;
-    if (this.stage.done.length === this.goals.length) return this.gate;
+    if (this.bossReady) return this.gate;
     return this.goals
       .filter((g) => !g.done)
       .map((g) => (g.owner?.hp > 0 ? g.owner : g))

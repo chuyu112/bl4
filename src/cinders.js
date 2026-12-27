@@ -1,7 +1,7 @@
 // Turbulent fire and smoke are sampled in the shader. Each particle has
 // its own centre, size and fuel, and is occluded by the actual scene.
 import * as T from "three";
-const limit = 176;
+const limit = 264;
 export class Cinders {
   constructor(scene) {
     const g = new T.InstancedBufferGeometry();

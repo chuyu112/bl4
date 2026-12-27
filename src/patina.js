@@ -4,7 +4,7 @@
 // space and converted back here, consistent with the game's custom pipeline.
 export const patina = `
 uniform sampler2D costume,enamel,plumage;
-uniform float gallery;
+uniform float gallery,selectionLight;
 
 float lum(vec3 c){return dot(c,vec3(.213,.715,.072));}
 float s2(float q){return q*q;}
@@ -121,5 +121,6 @@ void main(){
  color=mix(color,printStock*mix(vec3(.987,.973,.968),vec3(1.,.982,.946),skin),gallery*.79);
  if(paint.w>4.5&&paint.w<5.5)color=paint.rgb*(1.18+.11*sin(clock*3.));
  color+=flash*vec3(.95,.67,.51)+shimmer*vec3(.27,.52,.95)*(.39+.61*grazing);
+ color *= selectionLight;
  gl_FragColor=vec4(max(vec3(.003),color*1.055-vec3(.024,.019,.014)),1.);
 }`;

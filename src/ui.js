@@ -1,4 +1,5 @@
 import { canChallenge, foeName } from "./encounter.js";
+import { order } from "./approach.js";
 import { creatures } from "./menagerie.js";
 import { actions, keyName, movement, skillCodes } from "./bindings.js";
 import { masteries, tiers } from "./mastery.js";
@@ -128,22 +129,24 @@ export function menuView() {
     current = heroes[h],
     run = save.runs[slot()],
     best = save.best[slot()];
-  let portraits = heroes
+  let portraits = order
     .map(
-      (hero, i) =>
+      (i, n) =>
         '<button class="pick ' +
         (i === h ? "chosen" : "") +
         '" data-act="pick:' +
         i +
         '" title="' +
-        hero.title +
+        heroes[i].title +
         '" aria-label="' +
-        hero.title +
+        heroes[i].title +
         '"><span style="--face:' +
         25 * i +
         "%;--cameo:" +
         (i * 100) / 6 +
-        '%"></span><i></i></button>',
+        '%"></span><i></i><kbd>' +
+        (n + 1) +
+        "</kbd></button>",
     )
     .join("");
   return (
@@ -885,7 +888,7 @@ export function inspectView(id, player = id < 5 ? id : save.h) {
     '<button class="bare-view" data-act="portraitMode" title="单击画面或按 Esc 恢复界面">隐藏界面</button>' +
     btn("menu", "×", "inspect-close");
   if (id === -1) {
-    const names = [2, 1, 0, 3, 4]
+    const names = order
       .map((i, j) =>
         btn(
           "look:" + i,

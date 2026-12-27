@@ -64,7 +64,22 @@ try {
       "view-" + (i + 10),
       "08 魔物/" + pad(i) + " " + title,
     );
-  assert.equal(unique.size, 53);
+  const additional = [
+    ["company", "00 选择英雄"],
+    ["aim-frost", "10 手动瞄准/01 霜扇"],
+    ["aim-ember", "10 手动瞄准/02 破阵"],
+    ["charge-early", "11 首领施法/01 断头冲锋 · 蓄力"],
+    ["charge", "11 首领施法/02 断头冲锋 · 逼近"],
+    ["charge-hit", "11 首领施法/03 断头冲锋 · 命中"],
+    ["sweep", "11 首领施法/04 横扫 · 火浪"],
+    ["sweep-hit", "11 首领施法/05 横扫 · 破地"],
+    ["ice-wall", "11 首领施法/06 冰墙裂谷 · 通道"],
+    ["ice-hit", "11 首领施法/07 冰墙裂谷 · 碎冰"],
+    ["sun", "11 首领施法/08 光翼斩"],
+    ["hell", "11 首领施法/09 狱火冲锋"],
+  ];
+  for (const [file, label] of additional) await add("spells", file, label);
+  assert.equal(unique.size, 65);
   const temp = path.join(dir, name + ".zip"),
     env = { ...process.env, COPYFILE_DISABLE: "1", LC_ALL: "en_US.UTF-8" };
   execFileSync(

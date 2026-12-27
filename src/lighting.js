@@ -407,6 +407,7 @@ export class Lighting {
       side: T.DoubleSide,
     });
     if (hero) {
+      m.uniforms.selectionLight = { value: 1 };
       m.uniforms.pose = { value: new Float32Array(36 * 16) };
       const index = +name.slice(4);
       if (index === 8 || index === 9 || index === 18) {

@@ -1,3 +1,4 @@
+import { approach, advance, settle } from "./approach.js";
 import { formationMarks } from "./formation.js";
 import { GroundMarks } from "./ground-marks.js";
 import { bodyView } from "./body-view.js";
@@ -150,6 +151,8 @@ export class Realm {
       );
       mat.uniformsNeedUpdate = true;
       if (mat.uniforms.flash) {
+        if (mat.uniforms.selectionLight)
+          mat.uniforms.selectionLight.value = m.userData.selectionLight ?? 1;
         mat.uniforms.flash.value = m.userData.hit || 0;
         mat.uniforms.shimmer.value = m.userData.glow || 0;
       }
@@ -157,6 +160,7 @@ export class Realm {
     return m;
   }
   clearEntities() {
+    this.pickPlaces = null;
     this.shadows.mesh.visible = this.marks.mesh.visible = false;
     for (let m of this.models.values()) {
       m.userData.lids?.geometry.dispose();
@@ -365,7 +369,10 @@ export class Realm {
       b.h,
       b.t,
       b.dying ? 0 : b.p.whirl || b.p.attack,
+      4,
+      this.district.surface,
     );
+    if (this.magic.fields.flare) list.splice(1, 0, this.magic.fields.flare);
     if (this.magic.flare) list.splice(1, 0, this.magic.flare);
     focus.y += 71;
     this.light.render(
@@ -379,53 +386,116 @@ export class Realm {
     );
     return view;
   }
-  // A shared floor, light and camera keep the proportions of the five rigs.
+  // Project the live characters, including their changing depth, onto the
+  // same virtual coordinates as the mouse. No invisible HTML hit boxes.
+  heroAt(point) {
+    if (!this.pickPlaces || this.actorId !== -1 || !this.studio) return -1;
+    let best = -1,
+      score = Infinity;
+    for (const { x, y, halfWidth, height, id } of this.pickPlaces) {
+      const distance = Math.abs(point.x - x) / halfWidth;
+      if (
+        distance < 1 &&
+        distance < score &&
+        point.y > y - height &&
+        point.y < y + 10
+      ) {
+        best = id;
+        score = distance;
+      }
+    }
+    return best;
+  }
   company(spin, tilt, zoom, t, control) {
     const actors = [...this.models.values()];
+    const camp = control?.camp,
+      active = control?.active ?? -1;
+    const lock = control?.closeUp ? settle(control.age) : 0;
+    const dt = control?.dt ?? 0.05;
+    let keyLight = null;
     for (const [id, m] of actors.entries()) {
       const [x, z, heading] = formationMarks[id];
-      m.position.set(x, 0, z);
-      if (control) m.userData.heading = heading + spin;
+      const old = m.userData.approach ?? 0;
+      const value = active < 0 ? 0 : advance(old, active === id, dt);
+      m.userData.approach = value;
+      if (old < 0.525 && value >= 0.525 && control?.footstep)
+        control.footstep();
+      const yaw = (heading + spin) * (1 - lock) - 0.24 * lock;
+      const pace = value > 0 ? approach(id, value, yaw) : null;
+      const weight = pace?.body || 0;
+      const plain = active < 0;
+      m.position.set(x, 0, (camp ? z * 0.67 - 27 : z) + (pace?.z || 0));
+      m.userData.selectionLight = plain
+        ? 1
+        : (0.62 + 0.43 * weight) *
+          (id !== active ? 1 - lock * 0.86 : 1) *
+          (camp && id === 2 ? 1.26 : 1);
+      if (control) m.userData.heading = yaw;
       animate(
         m,
-        { walk: 0, moving: false, attack: 0, formation: true },
+        { walk: 0, moving: false, attack: 0, formation: true, pace },
         id,
         t,
-        control?.dt ?? 0.05,
-        heading + spin,
+        dt,
+        yaw,
       );
+      if (id === active)
+        keyLight = [
+          x - 29,
+          155,
+          m.position.z + 94,
+          0xffdeae,
+          8750 + weight * 9800,
+        ];
       gaze(m, t + 0.64 * id + id * id * 0.217);
     }
     this.vigil.update(actors, t, 0xdecbb6, tilt, zoom);
     this.quiver.update(null, this.models);
     this.magic.draw(null, actors, 0, t, 0, 0);
-    const h = 86 + Math.max(0, 1 - 1 / zoom) * 100;
+    const height = 86 + Math.max(0, 1 - 1 / zoom) * 100;
+    const scale = 3.085 * zoom * (1 - lock) + 3.94 * lock;
+    const chosen = actors[active]?.position;
     const center = aimCamera(this.camera, {
-      cenX: 0,
-      cenZ: 0,
-      h,
+      cenX: (chosen?.x || 0) * lock,
+      cenZ: (chosen?.z || 0) * lock,
+      h: height * (1 - lock) + 88 * lock,
       sn: 0,
       co: 1,
       flat: cos(tilt),
       rise: sin(tilt),
-      zoom: 3.085 * zoom,
+      zoom: scale,
     });
-    moveFrame(this.camera, 3.085 * zoom, control);
+    moveFrame(this.camera, scale, {
+      dx: (camp ? 251 : control?.dx || 0) * (1 - lock) + 151 * lock,
+      dy: (control?.dy || 0) * (1 - lock),
+    });
+    const lights = [
+      [-66, 177, 141, 0xffc09a, 15200],
+      [0, 180, -22, 0xffab60, 36100],
+      [-140, 132, -116, 0x669bff, 20400],
+      ...this.magic.touch,
+    ];
+    if (keyLight) lights[1] = keyLight;
     this.light.render(
       this.scene,
       this.camera,
       center,
       center,
-      [
-        [-66, 177, 141, 0xffc09a, 15200],
-        [0, 180, -22, 0xffab60, 36100],
-        [-140, 132, -116, 0x669bff, 20400],
-        ...this.magic.touch,
-      ],
+      lights,
       t,
       665,
       true,
     );
+    this.pickPlaces = actors.map((m, id) => {
+      const base = m.position.clone().project(this.camera);
+      return {
+        id,
+        x: 720 + (720 + (this.pad || 0)) * base.x,
+        y: 450 - 450 * base.y,
+        halfWidth: 42.5 * scale,
+        height: (m.geometry.userData.height + 4) * scale * cos(tilt),
+      };
+    });
   }
   // Render the same rig as combat from a close, independently orbiting camera.
   inspect(

@@ -1,3 +1,4 @@
+import { approach, paceTime } from "../../src/approach.js";
 import { lands } from "../../src/lands.js";
 import { creatures } from "../../src/menagerie.js";
 import { propMap } from "../../src/relics.js";
@@ -119,6 +120,7 @@ function clips(id, actor, doc, access) {
       ? [
           ["Idle", 4],
           ["Formation", 8],
+          ["Approach", paceTime],
           ["Run", 0.6],
           ["Evade", 0.4],
           ["Hit", 0.4],
@@ -180,7 +182,8 @@ function clips(id, actor, doc, access) {
         wave = Math.sin(q * Math.PI),
         state = {
           moving: running,
-          formation: title === "Formation",
+          formation: title === "Formation" || title === "Approach",
+          pace: title === "Approach" ? approach(id, q, 0) : null,
           walk: running ? q * stride : 0,
           dash: title === "Evade" ? 1 - q : 0,
           length: 1,
@@ -201,7 +204,8 @@ function clips(id, actor, doc, access) {
         }
       }
       const looping = title === "Idle" || title === "Formation";
-      const moment = looping ? q * duration : wave * 0.32;
+      const moment =
+        looping || title === "Approach" ? q * duration : wave * 0.32;
       animate(
         actor,
         state,
@@ -211,6 +215,7 @@ function clips(id, actor, doc, access) {
         0,
         title === "Fall" ? q * q * (3 - 2 * q) : 0,
       );
+      if (state.pace) joints[0].position.z += state.pace.z;
       if (looping && q > 0.84) {
         const e = (q - 0.84) / 0.16,
           s = e * e * (3 - 2 * e);

@@ -1,3 +1,4 @@
+import { ink } from "./sigil-ink.js";
 import { ang, at, clamp, dist, TAU, K, pt } from "./geometry.js";
 
 // The familiar quick casts and the optional manual targeting mode deliberately
@@ -141,76 +142,41 @@ export function markers(b, i, pointer) {
   return marks;
 }
 
-export function drawTargeting(painter, b) {
+export function canAim(b, i) {
+  return (
+    b.p.cd[i] < 0.26 &&
+    (i !== 4 || b.p.charge >= b.stat.energy) &&
+    (i !== 6 || !!(b.p.pots && b.p.hp < b.p.max))
+  );
+}
+export function drawTargeting(painter, b, onlyLocks = false) {
   const plan = b.aim;
   if (!plan) return;
   const { i, pointer } = plan,
     g = painter.g;
-  const available =
-    b.p.cd[i] < 0.26 &&
-    (i !== 4 || b.p.charge >= b.stat.energy) &&
-    (i !== 6 || (b.p.pots && b.p.hp < b.p.max));
+  const available = canAim(b, i);
   const c = available ? "#91ffde" : "#d6b99e";
   g.save();
   for (let m of markers(b, i, pointer)) {
+    if (m.kind !== "target") {
+      if (!onlyLocks) ink(painter, m, b.t, b.h, available);
+      continue;
+    }
     g.save();
     g.translate(m.x, m.y);
     g.scale(1, K);
-    g.beginPath();
-    if (m.kind === "target") {
-      g.save();
-      g.setLineDash([8, 6]);
-      g.lineDashOffset = -b.t * 54;
-      g.moveTo(b.p.x - m.x, (b.p.y - m.y) / K);
-      g.lineTo(0, 0);
-      g.lineWidth = 2;
-      g.strokeStyle = c + "be";
-      g.stroke();
-      g.restore();
-      g.rotate(b.t * -1.67);
-      const r = m.r + 10;
-      for (let j = 0; j < 4; j++) {
-        g.rotate(Math.PI / 2);
-        painter.path([r + 13, -7, r, 0, r + 13, 7], c, 3);
+    g.rotate(b.t * -1.34);
+    g.globalCompositeOperation = "lighter";
+    const r = m.r + 10;
+    for (let j = 0; j < 4; j++) {
+      g.rotate(Math.PI / 2);
+      painter.glow(r, 0, 18, c, 0.7);
+      painter.path([r + 10, -6, r, 0, r + 11, 8], c, 2);
+      for (let n = 1; n < 10; n++) {
+        const a = n * 0.09;
+        painter.glow(r * Math.cos(a), r * Math.sin(a), 5, c, 0.68 - 0.063 * n);
       }
-      painter.ellipse(0, 0, r, c, 2.4, "", 1);
-      g.restore();
-      continue;
     }
-    if (m.kind === "circle") {
-      g.arc(0, 0, m.r, 0, TAU);
-      if (m.inside) {
-        g.moveTo(m.inside, 0);
-        g.arc(0, 0, m.inside, 0, TAU, true);
-      }
-    } else if (m.kind === "fan") {
-      if (m.arc < TAU) g.moveTo(0, 0);
-      g.arc(0, 0, m.r, m.a - m.arc / 2, m.a + m.arc / 2);
-      g.closePath();
-    } else {
-      g.rotate(m.a);
-      const l = m.r,
-        w = m.w;
-      g.moveTo(0, -w);
-      g.lineTo(Math.max(0, l - 30), -w);
-      g.lineTo(l, 0);
-      g.lineTo(Math.max(0, l - 30), w);
-      g.lineTo(0, w);
-      g.closePath();
-    }
-    g.fillStyle = available ? "#2ee8af20" : "#8e81731d";
-    g.fill("evenodd");
-    g.lineWidth = 5;
-    g.strokeStyle = "#042018a1";
-    g.stroke();
-    g.strokeStyle = c;
-    g.lineWidth = 2;
-    g.stroke();
-    g.setLineDash([22, 14]);
-    g.lineDashOffset = -b.t * 71;
-    g.strokeStyle = "#ffffffce";
-    g.lineWidth = 3;
-    g.stroke();
     g.restore();
   }
   g.restore();

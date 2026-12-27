@@ -27,8 +27,8 @@ export class Enemies extends Skills {
       ...options,
     });
   }
-  lineAttack(e, a, r, w, dt, d, kind = "line") {
-    this.danger(e, r, dt, d, kind, e, { shape: "line", a, width: w });
+  lineAttack(e, a, r, w, dt, d, kind = "line", caster = e) {
+    this.danger(e, r, dt, d, kind, caster, { shape: "line", a, width: w });
   }
   fanAttack(e, a, r, arc, delay, d, kind = "fan") {
     this.danger(e, r, delay, d, kind, e, { shape: "fan", a, arc });
@@ -77,8 +77,26 @@ export class Enemies extends Skills {
         u.ra = w.a;
         u.rs = w.r / 0.28;
       }
+      const imprint =
+        w.shape === "circle"
+          ? null
+          : {
+              x: w.x,
+              y: w.y,
+              r: w.r,
+              a: w.a,
+              shape: w.shape,
+              arc: w.arc,
+              width: w.width,
+              kind: w.kind,
+            };
       if (w.shape === "line") {
-        this.effect("cleave", w, c, 0.38, { a: w.a, r: w.r, width: w.width });
+        this.effect("cleave", w, c, 0.38, {
+          a: w.a,
+          r: w.r,
+          width: w.width,
+          imprint,
+        });
         for (let i = 0; i < 6; i++) this.burst(at(w, (w.r * i) / 6, w.a), c, 7);
       } else if (w.shape === "fan") {
         this.effect("slash", w, c, 0.29, {
@@ -86,6 +104,7 @@ export class Enemies extends Skills {
           r: w.r,
           span: w.arc,
           blade: 5,
+          imprint,
         });
       } else {
         this.ring(w, c, w.r, 0.37);
@@ -446,6 +465,7 @@ export class Enemies extends Skills {
             1.5,
             28,
             "icewall",
+            e,
           );
     };
     switch (l) {

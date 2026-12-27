@@ -1,3 +1,4 @@
+import { SpellFields } from "./spell-fields.js";
 import { Volley } from "./volley.js";
 import { Aether } from "./aether.js";
 import { Cinders } from "./cinders.js";
@@ -46,6 +47,7 @@ export class Sorcery {
     this.ice = new IceField(scene);
     this.volley = new Volley(scene);
     this.cinders = new Cinders(scene);
+    this.fields = new SpellFields(scene);
     this.aether = new Aether(scene);
   }
   color(c) {
@@ -771,7 +773,7 @@ export class Sorcery {
       }
     return scene;
   }
-  draw(b, actor, id, t, attack, slot = 4) {
+  draw(b, actor, id, t, attack, slot = 4, surface = null) {
     this.volley.begin();
     this.ice.begin();
     this.cinders.begin(t);
@@ -1180,6 +1182,7 @@ export class Sorcery {
           );
       }
     }
+    this.fields.draw(gallery ? null : b, surface, this);
     this.volley.end();
     this.ice.end();
     this.cinders.end();

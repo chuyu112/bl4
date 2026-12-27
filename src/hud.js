@@ -56,7 +56,7 @@ export function buildHUD(b) {
     (b.room
       ? ""
       : '<button class="chapter-action" data-act="pursue"><i></i><b></b><kbd>回车</kbd></button>') +
-    "</div>" +
+    '<div class="streak" hidden><strong></strong><div><i></i></div></div></div>' +
     '<div class="markbar" hidden><b></b><span></span><div><i></i></div><small></small></div>' +
     '<div class="vaultclock" hidden><b></b><span><i></i></span><em></em></div>' +
     '<div id="bossbar"><b>' +
@@ -67,7 +67,7 @@ export function buildHUD(b) {
       .join("") +
     '</div><div class="poise"><i></i></div><span></span></div>' +
     '<div class="compass"><button data-act="map"><canvas id="radar" width="176" height="176"></canvas><i>北</i></button><em>地图　M</em></div>' +
-    '<div class="navtip"><i></i><b></b></div><div id="banner"></div><div class="feed"></div><div class="streak" hidden><strong></strong><div><i></i></div></div><div class="interact"></div>' +
+    '<div class="navtip"><i></i><b></b></div><div id="banner"></div><div class="feed"></div><div class="interact"></div>' +
     '<div class="cornerName"><b>' +
     b.hero.title +
     "</b><div></div></div>" +
@@ -475,7 +475,7 @@ export function updateHUD(b) {
     );
     if (b.l === 0 && !ready)
       sub = "祭坛 " + b.stage.done.length + " / 2　·　击杀 " + r.kills;
-    if (ready) sub = "首领战已解锁　·　击杀 " + r.kills;
+    if (ready) sub = "可继续探索　·　击杀 " + r.kills;
   }
   set(".qcount", sub);
   if (boss) {
