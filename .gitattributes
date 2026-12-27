@@ -3,6 +3,8 @@
 *.mp3 binary
 *.wav binary
 *.blend binary
+*.glb binary
+*.icns binary
 *.jpg binary
 *.idx binary
 *.vtx binary
